@@ -1,0 +1,17 @@
+{
+  "name": "justinerodriguez.com",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 4320 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4321 --strictPort",
+    "check": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

@@ -1,0 +1,8 @@
+media/
+node_modules/
+dist/
+.shots/
+blender/out/
+__pycache__/
+.pwenv
+Justine-Corpus/
