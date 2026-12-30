@@ -11,6 +11,10 @@ Every asset used on the site is logged here with its source and licence.
 | `public/img/mark.webp` | Header, footer, tab icon | Her current site (ID 120) | Her own mark |
 | `public/fonts/montserrat-latin.woff2` | All text | Montserrat variable, Latin subset, from Google Fonts | SIL Open Font License 1.1 |
 
+| `public/scene/house.glb`, `public/scene/poster.jpg` | The 3D scene and its opening still | Modelled and baked by `blender/house.py` and `blender/bake.py`. Every model is built by that script; nothing is downloaded. The still is a screenshot of the live scene | Made for this project |
+| Lettering inside the scene | Her name and role on the doll box | Montserrat Black, read from the Windows font folder at bake time and exported as shapes | SIL Open Font License 1.1 |
+| Three.js | Draws the scene | npm package `three` | MIT |
+
 No third-party requests are made by the page: the font is self-hosted.
 
 ## Raw material, not cleared

@@ -1,6 +1,7 @@
 # justinerodriguez.com: PRD
 
-Status: Phase 1 built, 2026-12-29. Justine's answers are in "Decisions" below; the
+Status: live at justinerodriguez.com since 2026-12-30. The 3D scene is in (see
+"Where the build stands"). Phase 1 built, 2026-12-29. Justine's answers are in "Decisions" below; the
 question list further down is kept for the ones still open.
 Written so someone who was not in the conversation can build from it.
 
@@ -123,6 +124,25 @@ any live page and their origin is unknown.
 - No replacement of the live WordPress site, no DNS change and no deploy until she
   asks. Keep a backup of the WordPress site before anything is switched.
 - Nothing of Mattel's. Nothing of felixrieseberg.com's.
+
+## Where the build stands (2026-12-30)
+
+- Hosting: GitHub Pages from `main`, DNS and email forwarding at Namecheap. The old
+  WordPress site is no longer reachable at the domain. Justine asked for updates to be
+  pushed and published as the work goes.
+- Composition: she first asked for something closer to a pocket compact, saw three
+  roughs of that, and chose the earlier "shelf at night" view: the doll box on the
+  left, the open house on the right.
+- Done: the baked scene in the browser with all seven things pickable (the box, three
+  projects, trophy room, writing desk, mailbox), the house swinging open on the way in,
+  dust, the box rocking when touched, her project pictures on the three little screens,
+  keyboard access, upright-phone views, English and Spanish.
+- Not done yet: sound; her videos on the screens (the files are in `Justine-Corpus/`);
+  finer models (the doll's arms and hands are still crude); words on the objects beyond
+  the box lettering; the counts on the box read from the data file (they are typed in
+  `blender/house.py` today, marked with a `ponytail:` note).
+- Not verified: frame rate on real hardware (the check runs on software rendering),
+  real phones and tablets, screen readers.
 
 ## Decisions (Justine, 2026-12-29)
 

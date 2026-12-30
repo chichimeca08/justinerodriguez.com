@@ -118,6 +118,29 @@ or anything else personal, in code, tests or documents.
   page weight, no stored data, no phone number, no third-party requests. Exits
   non-zero on any failure. Screenshots go to `.shots/`; look at them.
 
+- `blender/house.py`: builds the doll box and the house from code. `-- wide box house`
+  renders stills into `blender/out/`.
+- `blender/bake.py`: bakes the light into two textures, writes `public/scene/house.glb`
+  and `src/scene/anchors.json`. About 20 seconds with `-- --quick`, two minutes without.
+  Run both as `blender.exe -b --factory-startup -P "$(wslpath -w blender/bake.py)"`.
+- After a bake: `npm run build`, then `node scripts/poster.mjs` (screenshots the live
+  scene from the aisle into `public/scene/poster.jpg`), then `npm run build` again.
+- `node scripts/look.mjs [base] [desktop|phone] [item ids]`: screenshots of the live
+  scene for looking at.
+
+## How the scene is put together
+
+- `src/boot.ts` decides who gets the scene (WebGL 2, no reduced motion, no `?plain`)
+  and builds the few buttons that sit on top of it. The plain page stays underneath.
+- `src/scene/main.ts` runs the camera, picking, markers and caption. Three levels:
+  0 the aisle, 1 walked up, 2 looking at one thing. Back, Escape and scrolling each
+  step back one level.
+- Each object is a module in `src/scene/objects/` with `mount`, `frame`, `input`, `stop`.
+- Every camera view is a shot in `anchors.json`: look at a point from a direction, far
+  enough to fit a width and height. This is what makes phones work: the same shots
+  frame themselves for any window shape.
+- `src/scene/items.ts` turns the data file into the caption for each pickable thing.
+
 ## Environment
 
 - This machine is WSL on Windows. Blender is installed on the Windows side and was
