@@ -18,7 +18,7 @@ export interface Anchors {
   theta: number;
   bg: number[];
   items: Record<string, ItemAnchor>;
-  shots: Record<"aisle" | "wide" | "box" | "house", Shot>;
+  shots: Record<"aisle" | "aisle_tall" | "wide" | "box" | "house", Shot>;
   dust: { center: number[]; size: number[] };
 }
 

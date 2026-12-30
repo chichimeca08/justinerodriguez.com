@@ -97,12 +97,13 @@ for (const lang of ["en", "es"]) {
 }
 // ---------------------------------------------------------------- the 3D scene
 const SCENE_BUDGET = 8 * 1024 * 1024;
-for (const [name, viewport, touch] of sizes) {
+for (const [name, viewport, touch] of [...sizes, ["phone-sideways", { width: 844, height: 390 }, true]]) {
   const where = `scene/${name}`;
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   let bytes = 0;
-  page.on("response", async (r) => { try { bytes += (await r.body()).length; } catch {} });
+  // blob: responses are the model's own textures being unpacked, not new downloads
+  page.on("response", async (r) => { if (!r.url().startsWith("blob:")) try { bytes += (await r.body()).length; } catch {} });
   page.on("pageerror", (e) => fail(where, `page error: ${e.message}`));
   page.on("requestfailed", (r) => fail(where, `request failed: ${r.url()}`));
   page.on("request", (r) => { if (!r.url().startsWith(base) && !r.url().startsWith("blob:") && !r.url().startsWith("data:")) fail(where, `third-party request: ${r.url()}`); });
@@ -136,6 +137,9 @@ for (const [name, viewport, touch] of sizes) {
       if ((await page.locator(".stop-name").innerText()) === before) fail(where, "the next-view button did nothing");
       await page.screenshot({ path: `.shots/scene-${name}-1-house.png` });
     } else if (spots < 7) fail(where, `only ${spots} of 7 markers in view on a wide screen`);
+    // nothing on top of the picture may spill out of the window
+    const spill = await page.evaluate(() => [...document.querySelectorAll(".stage button:not([hidden]), .stage a, .caption:not([hidden])")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1); }).length);
+    if (spill) fail(where, `${spill} controls spill out of the window`);
 
     // pick: every marker is a real button
     const spot = page.locator(".spot:not([hidden])").last();
@@ -145,6 +149,8 @@ for (const [name, viewport, touch] of sizes) {
     if ((await level()) !== "2" || (await page.locator(".caption").isHidden())) fail(where, "picking a marker did not open its caption");
     else if (!(await page.locator(".caption h2").innerText()).includes(label.trim())) fail(where, "caption does not match the marker picked");
     await page.screenshot({ path: `.shots/scene-${name}-2-item.png` });
+    const cap = await page.locator(".caption").boundingBox();
+    if (!cap || cap.x < 0 || cap.y < 0 || cap.x + cap.width > viewport.width + 1 || cap.y + cap.height > viewport.height + 1) fail(where, "the caption does not fit in the window");
 
     // a stray tap or click never throws the visitor out
     if (touch) await page.touchscreen.tap(viewport.width - 30, Math.round(viewport.height * 0.3)); else await page.mouse.click(viewport.width - 30, Math.round(viewport.height * 0.3));

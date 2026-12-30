@@ -10,8 +10,9 @@ One mesh per group:
     static                    the hinge                               atlas A
     half_left, half_right     each half of the house and its rooms    atlas A
     puffs                     chimney smoke (it moves)                atlas A
-    box                       the doll box and the doll               atlas A
-    floor                     the floor near the toys                 atlas F
+    box                       the doll box and the doll               atlas B
+    shelf                     the wooden shelf                        atlas S
+    wall                      the wall behind; the page fades its edges into the dark   atlas W
     glass                     the box window; the page makes it clear
     screen_<project id>       bare rectangles; the page draws on them
 
@@ -38,8 +39,7 @@ ANCHOR_FILE = os.path.join(ROOT, "src", "scene", "anchors.json")
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 QUICK = "--quick" in args
 SAMPLES = int(args[args.index("--samples") + 1]) if "--samples" in args else (48 if QUICK else 256)
-SIZE = {"A": 2048 if QUICK else 4096, "F": 512 if QUICK else 1024}
-FLOOR = 3.0  # half-size of the baked floor, metres
+SIZE = {"A": 2048 if QUICK else 4096, "B": 1024 if QUICK else 2048, "S": 512 if QUICK else 1024, "W": 256 if QUICK else 512}
 
 
 def log(*a):
@@ -55,21 +55,10 @@ def select(objs):
 
 def prepare():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    house.stage(house.INK, house.INK, 0.25)
+    house.stage(house.INK, 0.2)
     house.house()
     house.lights()
     scene = bpy.context.scene
-
-    # The stills use a huge floor. The page gets a small one and fades it into the dark.
-    old = bpy.data.objects["floor"]
-    floor_mat = old.data.materials[0]
-    bpy.data.objects.remove(old, do_unlink=True)
-    me = bpy.data.meshes.new("floor")
-    cx, cy = -0.1, -0.4
-    me.from_pydata([(cx - FLOOR, cy - FLOOR, -0.012), (cx + FLOOR, cy - FLOOR, -0.012), (cx + FLOOR, cy + FLOOR, -0.012), (cx - FLOOR, cy + FLOOR, -0.012)], [], [(0, 1, 2, 3)])
-    me.materials.append(floor_mat)
-    floor = bpy.data.objects.new("floor", me)
-    scene.collection.objects.link(floor)
 
     # Which exported mesh each object ends up in: by its top parent, with a few exceptions.
     roots = {"half_left": "half_left", "half_right": "half_right", "doll_box": "box"}
@@ -86,8 +75,8 @@ def prepare():
             g = "glass"
         elif o.name.split(".")[0] == "puff":
             g = "puffs"
-        elif o.name == "floor":
-            g = "floor"
+        elif o.name in ("shelf", "wall"):
+            g = o.name
         o["group"] = g
         if o.type == "FONT":
             o.data.resolution_u = 3
@@ -157,12 +146,15 @@ def bake(atlas, objs, gids):
     path = os.path.join(TEX, f"atlas_{atlas}.jpg")
     img.save_render(path, scene=scene)
     edge = None
-    if atlas == "F":  # the colour the floor fades to, for the page's background
+    if atlas == "W":  # the colour the wall fades to at its far corners, for the page's background
         px = img.pixels[:]
-        n = 0
-        acc = [0.0, 0.0, 0.0]
-        for (x, y) in ((2, 2), (size - 3, 2), (2, size - 3), (size - 3, size - 3)):
-            i = (y * size + x) * 4
+        acc, n = [0.0, 0.0, 0.0], 0
+        poly = o.data.polygons[0]
+        uvs = [o.data.uv_layers["bake"].data[i].uv for i in poly.loop_indices]
+        mid = sum((u for u in uvs), uvs[0] * 0) / len(uvs)
+        for u in uvs:
+            q = u + (mid - u) * 0.04
+            i = (min(size - 1, int(q.y * size)) * size + min(size - 1, int(q.x * size))) * 4
             for k in range(3):
                 acc[k] += px[i + k]
             n += 1
@@ -228,12 +220,20 @@ def main():
         if o["group"] == "glass" or o["group"].startswith("screen_"):
             o.hide_render = True
     atlases = {
-        "A": [o for o in all_meshes if not unbaked(o) and o["group"] != "floor"],
-        "F": [o for o in all_meshes if o["group"] == "floor"],
+        "A": [o for o in all_meshes if not unbaked(o) and o["group"] not in ("box", "shelf", "wall")],
+        "B": [o for o in all_meshes if not unbaked(o) and o["group"] == "box"],
+        "S": [o for o in all_meshes if o["group"] == "shelf"],
+        "W": [o for o in all_meshes if o["group"] == "wall"],
     }
     bg = [0, 0, 0]
+    moving = ("half_left", "half_right", "puffs", "static")
     for a, objs in atlases.items():
         gids = {g: i for i, g in enumerate(sorted({o["group"] for o in objs}))}
+        # The house swings on its hinge, so its shadow cannot be painted onto the shelf:
+        # the page draws a soft one that moves with it. Keep the house out of the shelf bake.
+        for o in scene.objects:
+            if o.type == "MESH" and o.get("group") in moving:
+                o.hide_render = a == "S"
         joined, path, edge = bake(a, objs, gids)
         if edge:
             bg = edge

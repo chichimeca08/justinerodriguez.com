@@ -137,8 +137,13 @@ any live page and their origin is unknown.
   projects, trophy room, writing desk, mailbox), the house swinging open on the way in,
   dust, the box rocking when touched, her project pictures on the three little screens,
   keyboard access, upright-phone views, English and Spanish.
+- Second pass after her first look ("bigger house on arrival, better graphics, works
+  on the phone"): the arrival view is closer and the house stands mostly open; the doll
+  was rebuilt with proper arms, face and curls; rooms gained wallpaper, lamps, a clock,
+  a rope queue, gears, books and flowers; the toys now stand on a wooden shelf against
+  a wall; a phone held sideways gets its own layout.
 - Not done yet: sound; her videos on the screens (the files are in `Justine-Corpus/`);
-  finer models (the doll's arms and hands are still crude); words on the objects beyond
+  words on the objects beyond
   the box lettering; the counts on the box read from the data file (they are typed in
   `blender/house.py` today, marked with a `ponytail:` note).
 - Not verified: frame rate on real hardware (the check runs on software rendering),

@@ -45,8 +45,8 @@ export async function start(stage: HTMLElement, lang: Lang, openText: (hash: str
     if (o.name === "glass" || o.parent?.name === "glass") o.material = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, depthWrite: false });
     else o.material = new MeshBasicMaterial({ map: old.map ?? null, color: old.color });
   });
-  // The floor fades into the dark at its edges, so no edge is ever seen.
-  const floor = root.getObjectByName("floor");
+  // The wall behind fades into the dark at its edges, so no edge is ever seen.
+  const floor = root.getObjectByName("wall");
   if (floor instanceof Mesh) {
     const c = document.createElement("canvas");
     c.width = c.height = 256;
@@ -69,6 +69,8 @@ export async function start(stage: HTMLElement, lang: Lang, openText: (hash: str
   let stop = 0;
   let paused = false;
   const portrait = () => innerHeight > innerWidth * 1.15;
+  const short = () => innerHeight < 520 && innerWidth > innerHeight; // a phone on its side
+  const side = new Vector3();
   const coarse = matchMedia("(pointer: coarse)").matches;
 
   const ctx: Ctx = { scene, camera, root, content, lang, anchors, level: () => level };
@@ -110,7 +112,19 @@ export async function start(stage: HTMLElement, lang: Lang, openText: (hash: str
   }
   function aim() {
     const shotOf = (s: Shot, room = 1) => frameShot(tmp.fromArray(s.center), new Vector3().fromArray(s.dir), s.w, s.h, room);
-    if (level === 0) shotOf(anchors.shots.aisle);
+    if (level === 0) {
+      shotOf(portrait() ? anchors.shots.aisle_tall : anchors.shots.aisle, portrait() ? 1 : 1.12);
+      if (short()) {
+        // a phone on its side: the name sits on the left, so the toys move right
+        side.set(1, 0, 0);
+        want.look.addScaledVector(side, -0.45);
+        want.pos.addScaledVector(side, -0.45);
+      }
+      // the name sits over the bottom of the picture: lift the toys clear of it
+      const lift = portrait() ? 0.2 : short() ? 0 : 0.2;
+      want.look.y -= lift;
+      want.pos.y -= lift;
+    }
     else if (level === 1) {
       shotOf(portrait() ? anchors.shots[stop === 0 ? "box" : "house"] : anchors.shots.wide);
       if (portrait()) {
@@ -122,9 +136,18 @@ export async function start(stage: HTMLElement, lang: Lang, openText: (hash: str
     else {
       const it = items.find((i) => i.id === picked)!;
       // leave room under the thing for the caption
-      frameShot(it.world, it.dir, it.a.w, it.a.h, portrait() ? 1.25 : 1.5);
-      want.look.y -= it.a.h * (portrait() ? 0.35 : 0.22);
-      want.pos.y -= it.a.h * (portrait() ? 0.35 : 0.22);
+      if (short()) {
+        // a phone on its side: the caption sits on the right, so the thing moves left
+        frameShot(it.world, it.dir, it.a.w * 1.9, it.a.h, 1.15);
+        side.crossVectors(new Vector3(0, 1, 0), it.dir).normalize();
+        want.look.addScaledVector(side, it.a.w * 0.42);
+        want.pos.addScaledVector(side, it.a.w * 0.42);
+      } else {
+        // leave room under the thing for the caption
+        frameShot(it.world, it.dir, it.a.w, it.a.h, portrait() ? 1.25 : 1.5);
+        want.look.y -= it.a.h * (portrait() ? 0.35 : 0.22);
+        want.pos.y -= it.a.h * (portrait() ? 0.35 : 0.22);
+      }
     }
   }
 

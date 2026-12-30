@@ -142,10 +142,10 @@ html.immersive body > :not(.stage) { display: none; }
 .stage-canvas { opacity: 0; transition: opacity 1.2s ease; outline: none; }
 .is-ready .stage-canvas { opacity: 1; }
 
-.intro { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 clamp(1.2rem, 5vw, 4rem) clamp(1.5rem, 5vh, 3.5rem); display: grid; gap: .5rem; justify-items: start; pointer-events: none; background: linear-gradient(to top, #000c 0%, #0000 100%); padding-top: 6rem; }
+.intro { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 clamp(1.2rem, 5vw, 4rem) clamp(1.5rem, 5vh, 3.5rem); display: grid; gap: .5rem; justify-items: start; pointer-events: none; background: linear-gradient(to top, #000e 0%, #000a 45%, #0000 100%); padding-top: 5rem; }
 .intro[hidden] { display: none; }
 .intro-role { background: var(--mag); color: #fff; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; padding: .3rem .85rem; border-radius: 999px; }
-.intro-name { font-size: clamp(2.2rem, 7vw, 5.2rem); font-weight: 900; line-height: .92; letter-spacing: -.03em; text-transform: uppercase; }
+.intro-name { font-size: clamp(2.1rem, 5.4vw, 4.2rem); font-weight: 900; line-height: .92; letter-spacing: -.03em; text-transform: uppercase; }
 .intro-line { font-size: clamp(1rem, 2.2vw, 1.5rem); font-weight: 700; }
 .intro-go { margin-top: .8rem; display: grid; gap: .6rem; pointer-events: auto; }
 .intro-progress { width: 12rem; height: 4px; background: #ffffff30; border-radius: 4px; overflow: hidden; }
@@ -196,3 +196,18 @@ html.immersive body > :not(.stage) { display: none; }
 .return-scene[hidden] { display: none; }
 .return-scene:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
 @media (max-width: 560px) { .stage:not([data-level="0"]) .hud-lang { display: none; } .stage-corner { gap: .3rem; } .stage button, .stage .hud-lang { font-size: .8rem; padding: .5rem .75rem; } }
+
+/* A soft dark edge round the picture, like a lens. */
+.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, #0000 55%, #0009 100%); }
+.stage > :not(.stage-poster):not(.stage-canvas) { z-index: 1; }
+
+/* A phone on its side: little height, so the words go beside the picture, not under it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .intro { padding-top: 2rem; gap: .25rem; background: linear-gradient(to right, #000c 0%, #0000 70%); top: 0; align-content: end; right: auto; width: 60%; }
+  .intro-name { font-size: clamp(1.6rem, 6vw, 2.6rem); }
+  .intro-go { margin-top: .3rem; }
+  .caption { left: auto; right: .8rem; bottom: .8rem; top: 3.6rem; transform: none; width: min(22rem, 44%); overflow: auto; align-content: start; padding: .8rem 1rem; }
+  .caption p { font-size: .82rem; }
+  .caption h2 { font-size: 1.05rem; }
+  .hud-hint { display: none; }
+}
