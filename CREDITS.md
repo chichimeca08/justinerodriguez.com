@@ -48,3 +48,17 @@ Waiting), YouTube AZT47spB1gc (Love Language Lessons). Original files needed.
 Moverse es la Meta, Corónate con Spartan and R3000; storyboard frames; campaign
 boards; agency decks; her résumé; a brand identity (`.ai` and PDFs). Only the
 résumé has been read so far. Nothing from it ships yet.
+
+## Branch `honest-work` (local preview, not published)
+
+| Asset | Source | Licence / status |
+| --- | --- | --- |
+| `public/fonts/archivo-expanded-black.woff2` | Archivo (Omnibus-Type), Black at 125% width, Latin subset, from Google Fonts | SIL Open Font License 1.1 |
+| `public/fonts/dm-sans.woff2` | DM Sans (Colophon Foundry), 400–700, Latin subset, from Google Fonts. The text face of her résumé | SIL Open Font License 1.1 |
+| The eye mark (drawn in `src/render.ts`) | Redrawn as a vector from her own mark (`media/from-wordpress/120-Ojo-j.webp`) | Hers |
+| `public/img/work/moverse-*.webp` | Her case boards, `Justine-Corpus/.../MOVERSE ES LA META` | Hers. **Not cleared:** Claro and sponsor logos, photos of runners |
+| `public/img/work/lll-*.webp` | Her case boards, `Justine-Corpus/.../LOVE LANGUAGE LESSONS DUOLINGO` | Hers. **Not cleared:** Duolingo and Instagram marks |
+| `public/img/work/waiting-*.webp` | Her case images from her old site, `media/from-wordpress` | Hers. **Not cleared:** gob.do logo |
+| `public/img/work/factory-*.webp` | Frames and storyboard, `Justine-Corpus/.../FABRICA DE LAS EMOCIONES` | Hers |
+| `public/clips/factory.mp4`, `.webp` | 14 silent seconds cut from her film with `blender/clip.py` | Hers |
+| `public/clips/moverse.mp4`, `.webp` | 14 silent seconds cut from the campaign film | **Not cleared:** shows runners' faces and Claro branding |

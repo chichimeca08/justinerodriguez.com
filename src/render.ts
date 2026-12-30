@@ -1,29 +1,32 @@
-// Renders content.ts to static HTML at build time, so the page works with
-// JavaScript off. Called from the Vite plugin in vite.config.ts.
-import type { Award, Content, Job, L, Lang, Project } from "./content.ts";
+// Renders content.ts to static HTML at build time, so the whole page works with
+// JavaScript off. Called from the Vite plugin in vite.config.ts. src/site.ts only
+// adds motion on top of this markup.
+import type { Award, Content, Job, L, Lang, Picture, Project } from "./content.ts";
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Page furniture. Content lives in content.ts; only labels live here.
 const ui = {
-  skip: { en: "Skip to content", es: "Saltar al contenido" },
+  skip: { en: "Skip to the work", es: "Saltar al trabajo" },
   work: { en: "Work", es: "Trabajo" },
   awards: { en: "Awards", es: "Premios" },
   about: { en: "About", es: "Sobre mí" },
   experience: { en: "Experience", es: "Experiencia" },
   education: { en: "Education", es: "Educación" },
   contact: { en: "Contact", es: "Contacto" },
-  includes: { en: "Includes", es: "Incluye" },
-  projects: { en: "projects", es: "proyectos" },
   now: { en: "Now", es: "Hoy" },
-  at: { en: "at", es: "en" },
+  brief: { en: "The brief", es: "El brief" },
+  story: { en: "The case", es: "El caso" },
+  result: { en: "The result", es: "El resultado" },
   role: { en: "Role", es: "Rol" },
   credits: { en: "Credits", es: "Créditos" },
+  recognition: { en: "Recognition", es: "Reconocimiento" },
   todo: { en: "TODO", es: "PENDIENTE" },
-  other: { en: "Español", es: "English" },
+  scroll: { en: "Scroll", es: "Baja" },
+  top: { en: "Back to the top", es: "Volver arriba" },
+  other: { en: "ES", es: "EN" },
   otherLabel: { en: "Ver esta página en español", es: "Read this page in English" },
-  site: { en: "Site", es: "Sitio" },
   medal: {
     gold: { en: "Gold", es: "Oro" },
     silver: { en: "Silver", es: "Plata" },
@@ -37,6 +40,15 @@ const ui = {
   },
 } as const;
 
+// Each case takes the colours of its own work. `eye` and `pupil` colour her mark
+// while that case is on screen.
+const tone: Record<string, { bg: string; ink: string; hot?: string; eye: string; pupil?: string }> = {
+  "moverse-es-la-meta": { bg: "#c5160f", ink: "#fff4ea", eye: "#0c0c0f", pupil: "#c5160f" },
+  "love-language-lessons": { bg: "#74dd00", ink: "#0c1a06", eye: "#0c0c0f", pupil: "#74dd00" },
+  "art-of-waiting": { bg: "#15120e", ink: "#ece2cf", hot: "#c9a24b", eye: "#c9a24b" },
+  "factory-of-emotions": { bg: "#f1646b", ink: "#1c0f12", eye: "#0c0c0f", pupil: "#f1646b" },
+};
+
 export const path = (lang: Lang) => (lang === "en" ? "/" : "/es/");
 
 export function renderHead(c: Content, lang: Lang): string {
@@ -44,7 +56,34 @@ export function renderHead(c: Content, lang: Lang): string {
   return `<title>${esc(c.person.name)} · ${esc(c.person.role[lang])}</title>
 <meta name="description" content="${esc(ui.description[lang])}">
 <link rel="alternate" hreflang="${lang}" href="${path(lang)}">
-<link rel="alternate" hreflang="${other}" href="${path(other)}">`;
+<link rel="alternate" hreflang="${other}" href="${path(other)}">
+<link rel="preload" href="/fonts/archivo-expanded-black.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("js")</script>`;
+}
+
+// Her own mark, redrawn as a vector so it can look around: a twelve-pointed burst,
+// an eye and a pupil. The rays are a little uneven, as in her original.
+const BURST = (() => {
+  const reach = [1, 0.9, 1.04, 0.94, 1, 0.88, 1.05, 0.95, 1.02, 0.9, 1, 0.96];
+  const pts: string[] = [];
+  for (let i = 0; i < 240; i++) {
+    const a = (i / 240) * Math.PI * 2;
+    const ray = reach[Math.round((a / (Math.PI * 2)) * 12) % 12];
+    const r = 58 + 40 * ray * Math.pow(0.5 + 0.5 * Math.cos(a * 12), 0.85);
+    pts.push(`${(100 + r * Math.cos(a)).toFixed(1)} ${(100 + r * Math.sin(a)).toFixed(1)}`);
+  }
+  return `M${pts.join("L")}Z`;
+})();
+const ALMOND = "M46 100Q100 54 154 100Q100 146 46 100Z";
+
+let eyes = 0;
+function eye(cls: string): string {
+  const id = `lid${eyes++}`;
+  return `<svg class="eye ${cls}" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+<clipPath id="${id}"><path d="${ALMOND}"/></clipPath>
+<path class="eye-burst" d="${BURST}"/>
+<g class="eye-lid"><path class="eye-white" d="${ALMOND}"/><g clip-path="url(#${id})"><circle class="eye-pupil" cx="100" cy="100" r="22"/></g></g>
+</svg>`;
 }
 
 export function renderBody(c: Content, lang: Lang): string {
@@ -52,100 +91,154 @@ export function renderBody(c: Content, lang: Lang): string {
   const other: Lang = lang === "en" ? "es" : "en";
   const todo = (l: L) => `<p class="todo"><strong>${t(ui.todo)}</strong> ${t(l)}</p>`;
   const count = (m: Award["medal"]) => c.awards.filter((a) => a.medal === m).length;
+  const no = (i: number) => String(i + 1).padStart(2, "0");
 
-  const awardLine = (a: Award) =>
-    [a.category[lang], a.work && `“${a.work}”`].filter(Boolean).map((s) => esc(s as string)).join(" · ");
+  const img = (p: Picture, cls = "") =>
+    `<img${cls ? ` class="${cls}"` : ""} src="${esc(p.src)}" width="${p.width}" height="${p.height}" loading="lazy" decoding="async" alt="${t(p.alt)}">`;
+  const shape = (p: Picture) => (p.height > p.width * 1.15 ? "tall" : p.width > p.height * 1.15 ? "wide" : "square");
 
-  const project = (p: Project) => {
-    const won = c.awards.filter((a) => a.project === p.id);
-    return `<li class="card" id="${esc(p.id)}">
-  <img src="${esc(p.image.src)}" width="${p.image.width}" height="${p.image.height}" loading="lazy" decoding="async" alt="${t(p.image.alt)}">
-  <div class="card-body">
-    <p class="eyebrow">${t(p.category)} · ${t(p.kind)}</p>
-    <h3>${esc(p.title)}${p.originalTitle && lang === "es" ? ` <span class="orig">${esc(p.originalTitle)}</span>` : ""}</h3>
-    ${p.summary.map((s) => `<p>${t(s)}</p>`).join("\n    ")}
-    ${won.length ? `<ul class="pills">${won.map((a) => `<li class="pill ${a.medal}">${t(ui.medal[a.medal])} · ${esc(a.show)}${a.year ? ` ${esc(a.year)}` : ""}</li>`).join("")}</ul>` : ""}
-    <p class="meta"><strong>${t(ui.credits)}</strong> ${p.credits.map((k) => `${esc(k.name)} (${t(k.role)})`).join(", ")}</p>
-    ${p.video ? `<p><a class="btn" href="${esc(p.video.url)}" rel="noopener">${t(p.video.label)}</a></p>` : ""}
-    ${p.todo ? todo(p.todo) : ""}
-  </div>
+  // The home line, split so its last two words can carry the colour.
+  const words = c.person.line[lang].split(" ");
+  const lead = words.slice(0, -2).join(" ");
+  const punch = words.slice(-2).join(" ");
+
+  const won = (p: Project) => c.awards.filter((a) => a.project === p.id);
+  const medalLine = (a: Award) => `${t(ui.medal[a.medal])} · ${esc(a.show)}${a.year ? ` ${esc(a.year)}` : ""}`;
+
+  const indexRow = (p: Project, i: number) => `<li>
+  <a href="#${esc(p.id)}" data-peek="${esc(p.image.src)}">
+    <span class="idx-no">${no(i)}</span>
+    <span class="idx-title">${esc(p.title)}</span>
+    <span class="idx-kind">${t(p.kind)}</span>
+    <span class="idx-won">${won(p).map((a) => `<span class="dot ${a.medal}"></span>${t(ui.medal[a.medal])}`).join(" ")}</span>
+  </a>
 </li>`;
+
+  const project = (p: Project, i: number) => {
+    const part = (label: L, text: L, cls = "") => `<div class="part ${cls}"><h4>${t(label)}</h4><p>${t(text)}</p></div>`;
+    const k = tone[p.id];
+    const look = k
+      ? ` style="--bg:${k.bg};--ink:${k.ink}${k.hot ? `;--hot:${k.hot}` : ""}" data-eye="${k.eye}"${k.pupil ? ` data-pupil="${k.pupil}"` : ""}`
+      : "";
+    return `<article class="case" id="${esc(p.id)}"${look}>
+  <header class="case-head">
+    <p class="case-no"><span>${no(i)}</span> ${t(p.category)} · ${t(p.kind)}</p>
+    <h3 class="rise">${esc(p.title)}</h3>
+    ${p.originalTitle ? `<p class="orig">${esc(p.originalTitle)}</p>` : ""}
+  </header>
+  <div class="case-body">
+    <div class="case-text">
+      ${p.brief ? part(ui.brief, p.brief) : ""}
+      ${p.summary.length ? `<div class="part"><h4>${t(ui.story)}</h4>${p.summary.map((s) => `<p>${t(s)}</p>`).join("")}</div>` : ""}
+      ${p.result ? part(ui.result, p.result, "result") : ""}
+      <dl class="facts">
+        <div><dt>${t(ui.role)}</dt><dd>${t(p.role)}</dd></div>
+        ${won(p).length ? `<div><dt>${t(ui.recognition)}</dt><dd>${won(p).map((a) => `<span class="won"><span class="dot ${a.medal}"></span>${medalLine(a)}</span>`).join("")}</dd></div>` : ""}
+        <div><dt>${t(ui.credits)}</dt><dd>${p.credits.map((k) => `${esc(k.name)}, ${t(k.role)}`).join("<br>")}</dd></div>
+      </dl>
+      ${p.video ? `<p><a class="btn" href="${esc(p.video.url)}" rel="noopener">${t(p.video.label)} <span aria-hidden="true">↗</span></a></p>` : ""}
+      ${p.todo ? todo(p.todo) : ""}
+    </div>
+    <div class="case-media${[p.image, ...p.gallery].some((g) => shape(g) === "tall") ? " boards" : ""}">
+      ${p.clip ? `<figure class="shot wide lead"><video controls muted loop playsinline preload="none" poster="${esc(p.clip.poster)}" src="${esc(p.clip.src)}" aria-label="${t(p.clip.label)}"></video></figure>` : ""}
+      <figure class="shot ${shape(p.image)}${p.clip ? "" : " lead"}">${img(p.image)}</figure>
+      ${p.gallery.map((g) => `<figure class="shot ${shape(g)}">${img(g)}</figure>`).join("\n      ")}
+    </div>
+  </div>
+</article>`;
   };
 
-  const award = (a: Award) => `<li class="award ${a.medal}" id="award-${esc(a.id)}">
-  <span class="medal" aria-hidden="true"></span>
-  <p class="award-top"><strong>${t(ui.medal[a.medal])}</strong>${a.year ? ` <span>${esc(a.year)}</span>` : ""}</p>
-  <h3>${esc(a.show)}</h3>
-  ${awardLine(a) ? `<p>${awardLine(a)}</p>` : ""}
-  ${a.todo ? todo(a.todo) : ""}
+  const award = (a: Award) => `<li class="award" id="award-${esc(a.id)}">
+  <p class="award-medal"><span class="dot ${a.medal}"></span>${t(ui.medal[a.medal])}</p>
+  <h3>${esc(a.show)}${a.year ? ` <span>${esc(a.year)}</span>` : ""}</h3>
+  <div class="award-for"><p>${[a.category[lang], a.work && `“${a.work}”`].filter(Boolean).map((s) => esc(s as string)).join(" · ")}</p>${a.todo ? todo(a.todo) : ""}</div>
 </li>`;
 
-  const job = (j: Job) => `<li id="job-${esc(j.id)}">
-  <p class="years">${esc(j.years)}</p>
-  <div><h3>${esc(j.employer)}</h3>
-  <p class="meta">${t(j.title)} · ${esc(j.place)}</p>
-  ${j.notes.length ? `<ul>${j.notes.map((n) => `<li>${t(n)}</li>`).join("")}</ul>` : ""}</div>
+  const job = (j: Job) => `<li class="job">
+  <p class="job-years">${esc(j.years)}</p>
+  <h3>${esc(j.employer)}</h3>
+  <p class="job-title">${t(j.title)} · ${esc(j.place)}</p>
+  <div class="job-notes">${j.notes.map((n) => `<p>${t(n)}</p>`).join("")}</div>
 </li>`;
 
-  return `<a class="skip" href="#main">${t(ui.skip)}</a>
-<header class="site">
-  <a class="name" href="${path(lang)}"><img src="/img/mark.webp" width="32" height="32" alt="">${esc(c.person.name)}</a>
-  <nav aria-label="${t(ui.site)}"><a href="#work">${t(ui.work)}</a><a href="#awards">${t(ui.awards)}</a><a href="#about">${t(ui.about)}</a><a href="#contact">${t(ui.contact)}</a><a class="lang" href="${path(other)}" lang="${other}" hreflang="${other}" aria-label="${t(ui.otherLabel)}">${t(ui.other)}</a></nav>
+  const tally = (["gold", "silver", "bronze"] as const)
+    .map((m) => `<li><strong>${count(m)}</strong><span class="dot ${m}"></span>${t(ui.medal[m])}</li>`)
+    .join("");
+  const email = c.links.find((l) => l.id === "email");
+
+  return `<a class="skip" href="#work">${t(ui.skip)}</a>
+<header class="bar">
+  <a class="bar-name" href="#top">${esc(c.person.name)}<span>${t(c.person.role)}</span></a>
+  <nav aria-label="${t({ en: "Sections", es: "Secciones" })}">
+    <a href="#work">${t(ui.work)}</a>
+    <a href="#awards">${t(ui.awards)}</a>
+    <a href="#about">${t(ui.about)}</a>
+    <a href="#contact">${t(ui.contact)}</a>
+    <a class="bar-lang" href="${path(other)}" lang="${other}" hreflang="${other}" aria-label="${t(ui.otherLabel)}">${t(ui.other)}</a>
+  </nav>
 </header>
-<main id="main" tabindex="-1">
-  <section class="hero" aria-labelledby="hi">
-    <p class="role">${t(c.person.role)}</p>
-    <h1 id="hi">${esc(c.person.name)}</h1>
-    <p class="line">${t(c.person.line)}</p>
-    <p class="now">${t(ui.now)}: ${t(c.person.current.title)} ${t(ui.at)} ${esc(c.person.current.employer)}</p>
-    <div class="includes" aria-label="${t(ui.includes)}">
-      <p class="includes-h">${t(ui.includes)}</p>
-      <ul>
-        <li><b>${count("gold")}</b> ${t(ui.medal.gold)}</li>
-        <li><b>${count("silver")}</b> ${t(ui.medal.silver)}</li>
-        <li><b>${count("bronze")}</b> ${t(ui.medal.bronze)}</li>
-        <li><b>${c.projects.length}</b> ${t(ui.projects)}</li>
-      </ul>
-    </div>
-  </section>
 
-  <section id="work" aria-labelledby="work-h">
-    <h2 id="work-h">${t(ui.work)}</h2>
-    <ul class="cards">
+<main>
+<section class="hero" id="top">
+  <div class="hero-pin">
+    <h1 class="hero-who">${esc(c.person.name)} <span>${t(c.person.role)}</span></h1>
+    <p class="hero-line"><span class="hero-lead">${esc(lead)}</span> <span class="hero-punch">${esc(punch)}</span></p>
+    <div class="hero-eye">${eye("eye-hero")}<span class="hero-dive"></span></div>
+    <p class="hero-hint" aria-hidden="true">${t(ui.scroll)}</p>
+  </div>
+</section>
+
+<section class="creed" aria-label="${t(ui.about)}">
+  ${c.person.creed.map((l) => `<p class="creed-line">${t(l)}</p>`).join("\n  ")}
+</section>
+
+<section class="work" id="work">
+  <h2 class="label">${t(ui.work)}</h2>
+  <ol class="idx">
+${c.projects.map(indexRow).join("\n")}
+  </ol>
+  <div class="peek" aria-hidden="true"></div>
+</section>
+
 ${c.projects.map(project).join("\n")}
-    </ul>
-  </section>
 
-  <section id="awards" aria-labelledby="awards-h">
-    <h2 id="awards-h">${t(ui.awards)}</h2>
-    <ul class="awards">
+<section class="awards" id="awards">
+  <h2 class="label">${t(ui.awards)}</h2>
+  <ul class="tally">${tally}</ul>
+  <ol class="award-list">
 ${c.awards.map(award).join("\n")}
-    </ul>
-  </section>
+  </ol>
+</section>
 
-  <section id="about" aria-labelledby="about-h">
-    <h2 id="about-h">${t(ui.about)}</h2>
-    <div class="about">
-      <img src="${esc(c.person.portrait.src)}" width="${c.person.portrait.width}" height="${c.person.portrait.height}" loading="lazy" decoding="async" alt="${t(c.person.portrait.alt)}">
-      <div>${c.person.about.map((p) => `<p>${t(p)}</p>`).join("\n      ")}</div>
+<section class="about" id="about">
+  <h2 class="label">${t(ui.about)}</h2>
+  <div class="about-grid">
+    <figure class="about-face"><img src="${esc(c.person.portrait.src)}" width="${c.person.portrait.width}" height="${c.person.portrait.height}" loading="lazy" decoding="async" alt="${t(c.person.portrait.alt)}"></figure>
+    <div class="about-text">
+      ${c.person.about.map((p, i) => `<p${i === 0 ? ' class="about-first"' : ""}>${t(p)}</p>`).join("\n      ")}
+      <p class="now"><strong>${t(ui.now)}</strong> ${t(c.person.current.title)}, ${esc(c.person.current.employer)}</p>
     </div>
-  </section>
-
-  <section id="experience" aria-labelledby="exp-h">
-    <h2 id="exp-h">${t(ui.experience)}</h2>
-    <ol class="jobs">
+  </div>
+  <h2 class="label">${t(ui.experience)}</h2>
+  <ol class="jobs">
 ${c.jobs.map(job).join("\n")}
-    </ol>
-    <h2 id="edu-h">${t(ui.education)}</h2>
-    <ul class="edu">${c.education.map((e) => `<li><strong>${esc(e.school)}</strong> ${t(e.what)}</li>`).join("")}</ul>
-  </section>
+  </ol>
+  <h2 class="label">${t(ui.education)}</h2>
+  <ul class="edu">${c.education.map((e) => `<li><strong>${esc(e.school)}</strong> ${t(e.what)}</li>`).join("")}</ul>
+</section>
 
-  <section id="contact" aria-labelledby="contact-h">
-    <h2 id="contact-h">${t(ui.contact)}</h2>
-    <ul class="links">${c.links
-      .map((l) => `<li><a href="${esc(l.url)}"${l.url.startsWith("mailto:") ? "" : ' rel="noopener me"'}><span>${esc(l.label)}</span><b>${esc(l.handle)}</b></a></li>`)
-      .join("")}</ul>
-  </section>
+<section class="contact" id="contact" data-eye="#0c0c0f" data-pupil="#d027b6">
+  <h2 class="label">${t(ui.contact)}</h2>
+  <p class="signoff rise">${t(c.person.signoff)}</p>
+  ${email ? `<p class="mail"><a href="${esc(email.url)}">${esc(email.handle)}</a></p>` : ""}
+  <ul class="links">${c.links.filter((l) => l.id !== "email").map((l) => `<li><a href="${esc(l.url)}" rel="noopener me">${esc(l.label)} <span>${esc(l.handle)}</span> <span aria-hidden="true">↗</span></a></li>`).join("")}</ul>
+  ${eye("eye-contact")}
+</section>
 </main>
-<footer class="site"><img src="/img/mark.webp" width="40" height="40" alt="" loading="lazy"><p>${esc(c.person.name)} · ${t(c.person.role)}</p></footer>`;
+
+<footer class="foot">
+  <p>© ${new Date().getFullYear()} ${esc(c.person.name)}</p>
+  <p><a href="${path(other)}" lang="${other}" hreflang="${other}">${t(ui.otherLabel)}</a></p>
+</footer>
+<a class="watcher" href="#top" aria-label="${t(ui.top)}">${eye("eye-watcher")}</a>`;
 }

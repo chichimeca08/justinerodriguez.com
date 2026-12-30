@@ -1,39 +1,24 @@
-// Screenshots of the live scene for looking at: the aisle, walked up, and each thing picked.
-// Usage: node scripts/look.mjs [base] [desktop|phone]   (default http://localhost:4321 desktop)
+// Screenshots of the page at each stop, for looking at.
+// node scripts/look.mjs [desktop|tablet|phone] [base url]
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 
-const base = (process.argv[2] ?? "http://localhost:4321").replace(/\/$/, "");
-const phone = process.argv[3] === "phone";
+const size = process.argv[2] ?? "desktop";
+const base = process.argv[3] ?? "http://localhost:4321/";
+const view = { desktop: { width: 1440, height: 900 }, tablet: { width: 820, height: 1180 }, phone: { width: 390, height: 844 } }[size];
 mkdirSync(".shots", { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROME || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-const page = await ctx.newPage();
-page.on("pageerror", (e) => console.error("page error:", e.message));
-page.on("console", (m) => m.type() === "error" && console.error("console:", m.text()));
-const tag = phone ? "phone" : "desktop";
-await page.goto(base + "/", { waitUntil: "networkidle" });
-await page.waitForSelector(".stage.is-ready", { timeout: 60000 });
-await page.waitForTimeout(2500);
-await page.screenshot({ path: `.shots/look-${tag}-0-aisle.png` });
-await page.click(".intro-enter");
-await page.waitForTimeout(4000);
-await page.screenshot({ path: `.shots/look-${tag}-1-home.png` });
-if (phone) {
-  await page.click(".stop-next");
-  await page.waitForTimeout(3000);
-  await page.screenshot({ path: `.shots/look-${tag}-1-house.png` });
-}
-const n = await page.locator(".spot:not([hidden])").count();
-console.log("markers in view:", n);
-for (const only of (process.argv[4] ?? "art-of-waiting,about").split(",")) {
-  const title = await page.evaluate((id) => id, only);
-  const spot = page.locator(".spot", { hasText: { "art-of-waiting": "Art of Waiting", about: "Justine", awards: "Awards", contact: "Contact", experience: "Experience", "love-language-lessons": "Love Language", "factory-of-emotions": "Factory" }[title] }).first();
-  if (await spot.isHidden()) { if (phone) { await page.click(".stop-prev"); await page.waitForTimeout(2500); } }
-  await spot.click({ force: true });
-  await page.waitForTimeout(3500);
-  await page.screenshot({ path: `.shots/look-${tag}-2-${only}.png` });
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(2500);
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROME });
+const page = await browser.newPage({ viewport: view, deviceScaleFactor: 1, hasTouch: size !== "desktop", isMobile: size === "phone" });
+await page.goto(base, { waitUntil: "networkidle" });
+if (size === "desktop") await page.mouse.move(view.width * 0.7, view.height * 0.3);
+const snap = async (name) => { await page.waitForTimeout(900); await page.screenshot({ path: `.shots/look-${size}-${name}.png` }); };
+await snap("0-hero");
+const h = view.height;
+await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), h * 0.55); await snap("1-dive");
+await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), h * 1.55); await snap("2-creed");
+for (const id of ["work", "moverse-es-la-meta", "love-language-lessons", "art-of-waiting", "factory-of-emotions", "awards", "about", "contact"]) {
+  await page.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: "instant" }), id);
+  await snap(id);
+  if (id.includes("-")) { await page.evaluate((y) => scrollBy({ top: y, behavior: "instant" }), h * 0.9); await snap(id + "-b"); }
 }
 await browser.close();

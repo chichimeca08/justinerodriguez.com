@@ -1,239 +1,159 @@
-// The check. Builds nothing: run `npm run build` and `npm run preview` first.
-// 1. The plain page (?plain, and JavaScript off) in English and Spanish at desktop,
-//    tablet and phone sizes, by mouse, keyboard and touch.
-// 2. The 3D scene at the same sizes: in, pick, back, back out, in again, text
-//    version and back, by mouse, keyboard and touch.
-// Writes screenshots to .shots/ and exits non-zero on any failure.
-// Usage: node scripts/check.mjs [base]   (default http://localhost:4321)
+// The check. Builds nothing: run it against `npm run preview` (port 4321).
+// Both languages, three sizes, JavaScript on and off, by mouse, keyboard and touch.
+// Exits non-zero on any failure. Screenshots go to .shots/; look at them.
 import { chromium } from "playwright";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 
-const base = (process.argv[2] ?? "http://localhost:4321").replace(/\/$/, "");
-const BUDGET = 200 * 1024; // plain page, everything it loads
+const base = process.argv[2] ?? "http://localhost:4321";
+const sizes = {
+  desktop: { width: 1440, height: 900 },
+  tablet: { width: 820, height: 1180 },
+  phone: { width: 390, height: 844 },
+};
+const CASES = ["moverse-es-la-meta", "art-of-waiting", "love-language-lessons", "factory-of-emotions"];
+const BUDGET = 200 * 1024; // what loads before the visitor scrolls
 mkdirSync(".shots", { recursive: true });
-const fails = [];
-const fail = (where, msg) => { fails.push(`${where}: ${msg}`); console.error(`FAIL ${where}: ${msg}`); };
 
-const sizes = [
-  ["desktop", { width: 1440, height: 900 }, false],
-  ["tablet", { width: 820, height: 1180 }, true],
-  ["phone", { width: 390, height: 844 }, true],
-];
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROME || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+let failed = 0;
+const ok = (pass, what) => { if (!pass) failed++; console.log(`${pass ? "  ok  " : "  FAIL"} ${what}`); };
 
-for (const lang of ["en", "es"]) {
-  for (const [name, viewport, touch] of sizes) {
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROME });
+
+async function open(path, size, opts = {}) {
+  const ctx = await browser.newContext({
+    viewport: sizes[size],
+    javaScriptEnabled: opts.js !== false,
+    hasTouch: size !== "desktop",
+    isMobile: size === "phone",
+    reducedMotion: opts.calm ? "reduce" : "no-preference",
+  });
+  const page = await ctx.newPage();
+  const seen = { bytes: 0, pictures: 0, foreign: [], media: [], errors: [] };
+  page.on("pageerror", (e) => seen.errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && seen.errors.push(m.text()));
+  page.on("response", async (r) => {
+    const url = new URL(r.url());
+    if (url.protocol === "data:" || url.protocol === "blob:") return;
+    if (url.origin !== new URL(base).origin) seen.foreign.push(r.url());
+    if (/\.(mp4|webm)$/.test(url.pathname)) seen.media.push(url.pathname);
+    const size = (await r.body().catch(() => Buffer.alloc(0))).length;
+    if (/\.(webp|png|jpe?g)$/.test(url.pathname)) seen.pictures += size; else seen.bytes += size;
+  });
+  await page.goto(base + path, { waitUntil: "networkidle" });
+  return { ctx, page, seen };
+}
+const jump = (page, id) => page.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: "instant" }), id);
+
+for (const [lang, path] of [["en", "/"], ["es", "/es/"]]) {
+  for (const size of Object.keys(sizes)) {
     for (const js of [true, false]) {
-      const where = `${lang}/${name}/${js ? "js" : "nojs"}`;
-      const ctx = await browser.newContext({ viewport, hasTouch: touch, javaScriptEnabled: js, deviceScaleFactor: 1 });
-      const page = await ctx.newPage();
-      let bytes = 0;
-      let measuring = true; // stops before the language switch, which lands on the 3D scene
-      page.on("response", async (r) => { if (measuring) try { bytes += (await r.body()).length; } catch {} });
-      page.on("pageerror", (e) => fail(where, `page error: ${e.message}`));
-      page.on("requestfailed", (r) => measuring && fail(where, `request failed: ${r.url()}`));
-      page.on("request", (r) => { if (measuring && !r.url().startsWith(base)) fail(where, `third-party request: ${r.url()}`); });
-      const res = await page.goto(base + (lang === "en" ? "/" : "/es/") + "?plain", { waitUntil: "networkidle" });
-      if (await page.locator(".stage").count()) fail(where, "?plain still started the 3D scene");
-      if (!res || res.status() !== 200) fail(where, `status ${res && res.status()}`);
+      const tag = `${lang}/${size}/${js ? "js" : "no-js"}`;
+      console.log(`\n${tag}`);
+      const { ctx, page, seen } = await open(path, size, { js });
 
-      // Scroll through so lazy images load and count toward the budget.
-      const h = await page.locator("body").evaluate((b) => b.scrollHeight);
-      for (let y = 0; y < h; y += viewport.height) { await page.mouse.wheel(0, viewport.height); await page.waitForTimeout(60); }
+      // With JavaScript off a browser ignores lazy loading and fetches every picture at
+      // once, so there the budget covers the page itself and the pictures are reported.
+      const first = seen.bytes + (js ? seen.pictures : 0);
+      ok(first < BUDGET, `first load is ${(first / 1024).toFixed(0)} KB, under ${BUDGET / 1024} KB${js ? "" : ` (plus ${(seen.pictures / 1024).toFixed(0)} KB of pictures, all fetched up front)`}`);
+      ok(seen.media.length === 0, "no clip is fetched before scrolling");
+      ok((await page.locator("h1").innerText()).includes("Justine Rodriguez"), "the heading is her name");
+      ok((await page.getAttribute("html", "lang")) === lang, `the page says it is in ${lang}`);
+      for (const id of CASES) ok((await page.locator(`article#${id}`).count()) === 1, `case ${id} is on the page`);
+      ok((await page.locator(".award").count()) === 11, "eleven awards are listed");
+      ok((await page.locator('.contact a[href^="mailto:"]').count()) === 1, "the email link is there");
+      ok((await page.locator("img:not([alt]), img[alt='']").count()) === 0, "every picture has a description");
+      const text = await page.locator("body").innerText();
+      ok(!/\+?\d[\d\s().-]{8,}\d/.test(text.replace(/\b(19|20)\d\d\b/g, "")), "nothing shaped like a phone number");
+      ok(text.includes("TODO") || text.includes("PENDIENTE"), "gaps show as visible TODOs");
+
+      // Walk the page top to bottom, as a visitor would.
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      for (let y = 0; y < height; y += sizes[size].height * 0.8) {
+        await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), y);
+        await page.waitForTimeout(120);
+      }
       await page.waitForLoadState("networkidle");
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "nothing spills sideways");
+      ok(await page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0)), "every picture loaded");
+      const hidden = await page.evaluate(() =>
+        [...document.querySelectorAll(".rise, .idx li, .award, .job")]
+          .filter((el) => { const s = getComputedStyle(el); return s.opacity === "0" || s.clipPath.includes("100%"); }).length
+        + (document.documentElement.classList.contains("js") ? document.querySelectorAll(".shot:not(.in)").length : 0));
+      ok(hidden === 0, "nothing is left hidden after reading to the end");
+      await jump(page, "contact");
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `.shots/check-${lang}-${size}-${js ? "js" : "nojs"}-end.png` });
 
-      const html = await page.content();
-      if ((await page.locator("html").getAttribute("lang")) !== lang) fail(where, "wrong lang attribute");
-      if ((await page.locator("h1").count()) !== 1) fail(where, "expected exactly one h1");
-      if (!(await page.locator("h1").innerText()).toLowerCase().includes("justine rodriguez")) fail(where, "h1 is not her name");
-      for (const bad of ["undefined", "[object Object]", "NaN"]) if (html.includes(bad)) fail(where, `page contains "${bad}"`);
-      // No phone number, ever: nothing shaped like one, and no tel: links.
-      const words = await page.locator("body").innerText();
-      if (/(\+?\d[\s().-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/.test(words) || html.includes("tel:")) fail(where, "something shaped like a phone number is on the page");
-      for (const id of ["work", "awards", "about", "experience", "contact"]) if ((await page.locator(`#${id}`).count()) !== 1) fail(where, `missing section #${id}`);
-      if ((await page.locator("#work .card").count()) < 3) fail(where, "fewer than 3 projects");
-      if ((await page.locator("img:not([alt])").count()) > 0) fail(where, "image without alt");
-      if (js) {
-        const m = await page.evaluate(() => ({
-          overflow: document.documentElement.scrollWidth > innerWidth,
-          broken: [...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.src),
-          cookies: document.cookie,
-          stored: localStorage.length + sessionStorage.length,
-          small: [...document.querySelectorAll("nav a, .btn, .links a")].filter((a) => a.getBoundingClientRect().height < 24).length,
-        }));
-        if (m.overflow) fail(where, "horizontal overflow");
-        if (m.broken.length) fail(where, `broken images: ${m.broken.join(", ")}`);
-        if (m.cookies || m.stored) fail(where, "something was stored");
-        if (m.small) fail(where, `${m.small} tap targets under 24px tall`);
-      }
-      if (bytes > BUDGET) fail(where, `page weight ${(bytes / 1024).toFixed(0)} KB is over 200 KB`);
-
-      await page.evaluate(() => scrollTo(0, 0)).catch(() => page.mouse.wheel(0, -1e6));
-      await page.waitForTimeout(150);
-      await page.screenshot({ path: `.shots/${lang}-${name}-${js ? "js" : "nojs"}-fold.png` });
-      if (js) await page.screenshot({ path: `.shots/${lang}-${name}-full.png`, fullPage: true });
-
-      // Keyboard: first Tab lands on the skip link, Enter moves focus to main.
-      if (js && name === "desktop") {
-        await page.keyboard.press("Tab");
-        if (!(await page.evaluate(() => document.activeElement?.classList.contains("skip")))) fail(where, "first Tab is not the skip link");
-        await page.keyboard.press("Enter");
-        if ((await page.evaluate(() => location.hash)) !== "#main") fail(where, "skip link did not go to #main");
-        let seen = 0;
-        for (let i = 0; i < 40; i++) { await page.keyboard.press("Tab"); if (await page.evaluate(() => document.activeElement?.matches(".links a"))) seen++; }
-        if (seen < 3) fail(where, "contact links not reachable by keyboard");
-      }
-      // Language switch: click with the mouse, tap on touch screens. Works with JS off too.
-      measuring = false;
-      const sw = page.locator("nav .lang");
-      if (touch) await sw.tap(); else await sw.click();
-      await page.waitForLoadState("domcontentloaded");
-      const want = lang === "en" ? "es" : "en";
-      if ((await page.locator("html").getAttribute("lang")) !== want) fail(where, "language switch did not switch");
-      console.log(`ok   ${where}  ${(bytes / 1024).toFixed(0)} KB`);
+      ok(seen.foreign.length === 0, `no third-party requests ${seen.foreign.join(" ")}`);
+      const kept = js ? await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length) : 0;
+      ok(kept === 0 && (await ctx.cookies()).length === 0, "nothing is stored");
+      ok(seen.errors.length === 0, `no errors on the page ${seen.errors.join(" | ")}`);
       await ctx.close();
     }
-  }
-}
-// ---------------------------------------------------------------- the 3D scene
-const SCENE_BUDGET = 8 * 1024 * 1024;
-for (const [name, viewport, touch] of [...sizes, ["phone-sideways", { width: 844, height: 390 }, true]]) {
-  const where = `scene/${name}`;
-  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 });
-  const page = await ctx.newPage();
-  let bytes = 0;
-  // blob: responses are the model's own textures being unpacked, not new downloads
-  page.on("response", async (r) => { if (!r.url().startsWith("blob:")) try { bytes += (await r.body()).length; } catch {} });
-  page.on("pageerror", (e) => fail(where, `page error: ${e.message}`));
-  page.on("requestfailed", (r) => fail(where, `request failed: ${r.url()}`));
-  page.on("request", (r) => { if (!r.url().startsWith(base) && !r.url().startsWith("blob:") && !r.url().startsWith("data:")) fail(where, `third-party request: ${r.url()}`); });
-  const press = (sel) => (touch ? page.locator(sel).first().tap() : page.locator(sel).first().click());
-  const level = () => page.locator(".stage").getAttribute("data-level");
-  const settle = () => page.waitForTimeout(1800);
-  try {
-    await page.goto(base + "/", { waitUntil: "networkidle" });
-    await page.waitForSelector(".stage.is-ready", { timeout: 90000 });
-    if (bytes > SCENE_BUDGET) fail(where, `scene is ${(bytes / 1048576).toFixed(1)} MB before it is interactive, over 8 MB`);
-    if ((await level()) !== "0") fail(where, "did not start at the aisle");
-    if (!(await page.locator(".intro-name").innerText()).toLowerCase().includes("justine rodriguez")) fail(where, "her name is not on the opening view");
-    await settle();
-    await page.screenshot({ path: `.shots/scene-${name}-0-aisle.png` });
 
-    // in
-    await press(".intro-enter");
-    await settle();
-    if ((await level()) !== "1") fail(where, "the way in did not work");
-    const spots = await page.locator(".spot:not([hidden])").count();
-    if (spots < 1) fail(where, "no markers in view after walking up");
-    await page.screenshot({ path: `.shots/scene-${name}-1-home.png` });
-
-    const tall = viewport.height > viewport.width * 1.15;
-    if (tall) {
-      // upright screens: fixed views, moved between by arrow buttons and by swiping
-      if (await page.locator(".hud-stops").isHidden()) fail(where, "no view buttons on an upright screen");
-      const before = await page.locator(".stop-name").innerText();
-      await press(".stop-next");
-      await settle();
-      if ((await page.locator(".stop-name").innerText()) === before) fail(where, "the next-view button did nothing");
-      await page.screenshot({ path: `.shots/scene-${name}-1-house.png` });
-    } else if (spots < 7) fail(where, `only ${spots} of 7 markers in view on a wide screen`);
-    // nothing on top of the picture may spill out of the window
-    const spill = await page.evaluate(() => [...document.querySelectorAll(".stage button:not([hidden]), .stage a, .caption:not([hidden])")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1); }).length);
-    if (spill) fail(where, `${spill} controls spill out of the window`);
-
-    // pick: every marker is a real button
-    const spot = page.locator(".spot:not([hidden])").last();
-    const label = await spot.innerText();
-    if (touch) await spot.tap(); else await spot.click();
-    await settle();
-    if ((await level()) !== "2" || (await page.locator(".caption").isHidden())) fail(where, "picking a marker did not open its caption");
-    else if (!(await page.locator(".caption h2").innerText()).includes(label.trim())) fail(where, "caption does not match the marker picked");
-    await page.screenshot({ path: `.shots/scene-${name}-2-item.png` });
-    const cap = await page.locator(".caption").boundingBox();
-    if (!cap || cap.x < 0 || cap.y < 0 || cap.x + cap.width > viewport.width + 1 || cap.y + cap.height > viewport.height + 1) fail(where, "the caption does not fit in the window");
-
-    // a stray tap or click never throws the visitor out
-    if (touch) await page.touchscreen.tap(viewport.width - 30, Math.round(viewport.height * 0.3)); else await page.mouse.click(viewport.width - 30, Math.round(viewport.height * 0.3));
+    // ---- motion and input, JavaScript on
+    console.log(`\n${lang}/${size}/moving`);
+    const { ctx, page } = await open(path, size);
+    const view = sizes[size];
+    await page.screenshot({ path: `.shots/check-${lang}-${size}-top.png` });
+    await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), view.height * 1.05);
     await page.waitForTimeout(300);
-    if ((await level()) !== "2") fail(where, "a stray tap left the item");
+    ok(Number(await page.evaluate(() => getComputedStyle(document.querySelector(".hero")).getPropertyValue("--dive"))) > 20, "scrolling dives through the pupil");
+    await page.locator(".creed-line").first().scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.querySelector(".creed-line").scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForTimeout(700);
+    ok(await page.locator(".creed-line").first().evaluate((el) => el.classList.contains("on")), "the creed lights up line by line");
 
-    // back, one level at a time; then in again
-    await press(".hud-back");
-    await settle();
-    if ((await level()) !== "1") fail(where, "back did not step back one level");
-    await press(".hud-back");
-    await settle();
-    if ((await level()) !== "0") fail(where, "back did not return to the aisle");
-    await press(".intro-enter");
-    await settle();
-    if ((await level()) !== "1") fail(where, "could not get back in");
+    await jump(page, "factory-of-emotions");
+    await page.locator("#factory-of-emotions video").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    ok(await page.locator("#factory-of-emotions video").evaluate((v) => !v.paused && v.muted && v.currentTime > 0), "the film clip plays, silent, once on screen");
+    await jump(page, "awards");
+    await page.waitForTimeout(500);
+    ok(await page.locator("#factory-of-emotions video").evaluate((v) => v.paused), "and stops when it leaves");
 
-    if (!touch) {
-      // keyboard: Tab to a marker, Enter picks it, arrows move on, Escape steps back twice
-      await page.keyboard.press("Tab");
-      const onSpot = await page.evaluate(() => document.activeElement?.classList.contains("spot") || document.activeElement?.classList.contains("hud-back"));
-      if (!onSpot) fail(where, "keyboard focus is not in the scene after walking up");
-      await page.locator(".spot:not([hidden])").first().focus();
-      await page.keyboard.press("Enter");
-      await settle();
-      if ((await level()) !== "2") fail(where, "Enter on a marker did not pick it");
-      const first = await page.locator(".caption h2").innerText();
-      await page.keyboard.press("ArrowRight");
-      await settle();
-      if ((await page.locator(".caption h2").innerText()) === first) fail(where, "arrow key did not move to the next thing");
-      await page.keyboard.press("Escape");
-      await settle();
-      if ((await level()) !== "1") fail(where, "Escape did not step back one level");
-      // scrolling steps back too
-      await page.mouse.move(viewport.width / 2, viewport.height / 2);
-      await page.mouse.wheel(0, 300);
-      await settle();
-      if ((await level()) !== "0") fail(where, "scrolling did not step back");
-      await page.keyboard.press("Enter").catch(() => {});
-      await press(".intro-enter").catch(() => {});
-      await settle();
-      if ((await level()) !== "1") fail(where, "could not get back in after scrolling out");
-    }
+    // Back to the top with the eye that follows you down.
+    ok(await page.locator(".watcher").evaluate((el) => getComputedStyle(el).opacity === "1"), "her eye follows down the page");
+    if (size === "desktop") await page.locator(".watcher").click(); else await page.locator(".watcher").tap();
+    await page.waitForFunction(() => scrollY < 5, null, { timeout: 5000 }).then(() => ok(true, "it leads back to the top"), () => ok(false, "it leads back to the top"));
 
-    // text version and back; nothing stored
-    await press(".hud-text");
+    // The index, by pointer or finger.
+    await jump(page, "work");
     await page.waitForTimeout(400);
-    if (!(await page.locator("#work").isVisible()) || (await page.locator(".stage").isVisible())) fail(where, "text version did not show the plain page");
-    await press(".return-scene");
-    await page.waitForTimeout(600);
-    if (!(await page.locator(".stage").isVisible())) fail(where, "could not return from the text version");
-    const stored = await page.evaluate(() => document.cookie.length + localStorage.length + sessionStorage.length);
-    if (stored) fail(where, "something was stored");
-    console.log(`ok   ${where}  ${(bytes / 1048576).toFixed(1)} MB`);
-  } catch (e) {
-    fail(where, e.message.split("\n")[0]);
-    await page.screenshot({ path: `.shots/scene-${name}-error.png` }).catch(() => {});
+    const row = page.locator('.idx a[href="#art-of-waiting"]');
+    if (size === "desktop") {
+      await row.hover();
+      ok(await page.locator(".peek").evaluate((el) => el.classList.contains("on")), "hovering a title shows its picture");
+      await row.click();
+    } else await row.tap();
+    await page.waitForFunction(() => Math.abs(document.getElementById("art-of-waiting").getBoundingClientRect().top) < 8, null, { timeout: 5000 })
+      .then(() => ok(true, "picking a title goes to its case"), () => ok(false, "picking a title goes to its case"));
+
+    // Keyboard: skip link first, then on to the language switch.
+    await page.goto(base + path, { waitUntil: "networkidle" });
+    await page.keyboard.press("Tab");
+    ok(await page.evaluate(() => document.activeElement?.classList.contains("skip")), "Tab lands on the skip link");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => location.hash === "#work", null, { timeout: 3000 }).then(() => ok(true, "Enter skips to the work"), () => ok(false, "Enter skips to the work"));
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await page.locator(".bar-lang").focus();
+    await page.keyboard.press("Enter");
+    await page.waitForURL((u) => u.pathname === (lang === "en" ? "/es/" : "/"), { timeout: 5000 }).then(() => ok(true, "the language switch works from the keyboard"), () => ok(false, "the language switch works from the keyboard"));
+    await ctx.close();
   }
-  await ctx.close();
 }
+
+// ---- reduced motion: the same page, standing still
+console.log("\nreduced motion");
 {
-  // Spanish scene, and the people who must get the plain page instead
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const page = await ctx.newPage();
-  await page.goto(base + "/es/", { waitUntil: "networkidle" });
-  await page.waitForSelector(".stage.is-ready", { timeout: 90000 }).catch(() => fail("scene/es", "Spanish scene did not load"));
-  if (!(await page.locator(".intro-enter").innerText()).includes("Abrir")) fail("scene/es", "Spanish scene is not in Spanish");
+  const { ctx, page } = await open("/", "desktop", { calm: true });
+  ok(await page.evaluate(() => document.querySelector(".hero").offsetHeight <= innerHeight + 1), "the opening does not pin or dive");
+  await page.waitForTimeout(2500);
+  ok((await page.locator(".eye.blink").count()) === 0, "the eye does not blink");
+  ok(await page.locator("video").first().evaluate((v) => v.controls && v.paused), "clips wait for the visitor to press play");
   await ctx.close();
-  const calm = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
-  const p2 = await calm.newPage();
-  await p2.goto(base + "/", { waitUntil: "networkidle" });
-  if (await p2.locator(".stage").count()) fail("scene/reduced-motion", "reduced motion still got the 3D scene");
-  if (!(await p2.locator("#work").isVisible())) fail("scene/reduced-motion", "plain page is not showing");
-  await calm.close();
-  console.log("ok   scene/es, scene/reduced-motion");
 }
+
 await browser.close();
-
-// Both pages must come from the same data file: same ids in both languages.
-try {
-  const ids = (f) => [...readFileSync(f, "utf8").matchAll(/ id="([^"]+)"/g)].map((m) => m[1]).join(",");
-  if (ids("dist/index.html") !== ids("dist/es/index.html")) fail("build", "English and Spanish pages have different ids");
-} catch (e) { fail("build", `could not read dist: ${e.message}`); }
-
-if (fails.length) { console.error(`\n${fails.length} FAILURE(S)`); process.exit(1); }
-console.log("\nAll checks passed.");
+console.log(failed ? `\n${failed} check(s) failed.` : "\nAll checks passed.");
+process.exit(failed ? 1 : 0);
