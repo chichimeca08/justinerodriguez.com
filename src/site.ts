@@ -115,3 +115,5 @@ if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     a.addEventListener("pointermove", place);
   }
 }
+
+export {};

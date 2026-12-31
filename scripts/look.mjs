@@ -1,4 +1,4 @@
-// Screenshots of the page at each stop, for looking at.
+// Screenshots of the scene for looking at: the eye, the rush, each stop, one opened.
 // node scripts/look.mjs [desktop|tablet|phone] [base url]
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
@@ -7,18 +7,27 @@ const size = process.argv[2] ?? "desktop";
 const base = process.argv[3] ?? "http://localhost:4321/";
 const view = { desktop: { width: 1440, height: 900 }, tablet: { width: 820, height: 1180 }, phone: { width: 390, height: 844 } }[size];
 mkdirSync(".shots", { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROME });
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROME, args: ["--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] });
 const page = await browser.newPage({ viewport: view, deviceScaleFactor: 1, hasTouch: size !== "desktop", isMobile: size === "phone" });
+page.on("pageerror", (e) => console.log("ERROR", String(e)));
+page.on("console", (m) => ["error", "warning"].includes(m.type()) && console.log(m.type(), m.text()));
+const snap = async (name, wait = 1200) => { await page.waitForTimeout(wait); await page.screenshot({ path: `.shots/look-${size}-${name}.png` }); };
 await page.goto(base, { waitUntil: "networkidle" });
-if (size === "desktop") await page.mouse.move(view.width * 0.7, view.height * 0.3);
-const snap = async (name) => { await page.waitForTimeout(900); await page.screenshot({ path: `.shots/look-${size}-${name}.png` }); };
-await snap("0-hero");
-const h = view.height;
-await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), h * 0.55); await snap("1-dive");
-await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), h * 1.55); await snap("2-creed");
-for (const id of ["work", "moverse-es-la-meta", "love-language-lessons", "art-of-waiting", "factory-of-emotions", "awards", "about", "contact"]) {
-  await page.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: "instant" }), id);
-  await snap(id);
-  if (id.includes("-")) { await page.evaluate((y) => scrollBy({ top: y, behavior: "instant" }), h * 0.9); await snap(id + "-b"); }
+await page.waitForSelector(".lens.ready");
+if (size === "desktop") await page.mouse.move(view.width * 0.75, view.height * 0.3);
+await snap("0-door", 2000);
+await page.locator(".lens-enter").click();
+await snap("1-rush", 900);
+await page.waitForSelector('.lens[data-lens="room"]');
+await snap("2-arrive", 2500);
+const stops = await page.locator(".lens-stops button").evaluateAll((b) => b.map((x) => x.dataset.stop));
+for (const [i, id] of stops.entries()) {
+  await page.locator(`.lens-stops button[data-stop="${id}"]`).click();
+  await snap(`3-${i}-${id}`, 2600);
 }
+if (size === "desktop") { await page.mouse.move(view.width * 0.3, view.height * 0.35); await snap("4-light-aside", 1500); }
+await page.locator('.lens-stops button[data-stop="art-of-waiting"]').click();
+await page.waitForTimeout(2000);
+await page.locator(".lens-open").click();
+await snap("5-opened", 1500);
 await browser.close();

@@ -147,3 +147,15 @@ or anything else personal, in code, tests or documents.
   run from WSL in the sibling project as
   `blender.exe -b --factory-startup -P "$(wslpath -w script.py)"`. Check it still
   works before relying on it. Ask before installing anything.
+
+## Branch `through-the-eye` (not yet approved)
+
+This branch replaces the doll house with a new idea; the sections above still
+describe the old one and get rewritten only if this is approved.
+
+- `src/scene/main.ts`: her eye mark as a 3D model in a black room, one button, a rush
+  through the pupil, then a ring of eight stops lit only where the visitor looks.
+  It reads every word and picture from the rendered page, so nothing is typed twice.
+- `src/boot.ts` loads the scene, or `src/site.ts` (the text version) for reduced
+  motion, no WebGL, or `?plain`.
+- `node scripts/look.mjs [desktop|tablet|phone]`: screenshots of the eye and each stop.

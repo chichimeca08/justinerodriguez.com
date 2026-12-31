@@ -25,6 +25,17 @@ const ui = {
   todo: { en: "TODO", es: "PENDIENTE" },
   scroll: { en: "Scroll", es: "Baja" },
   top: { en: "Back to the top", es: "Volver arriba" },
+  enter: { en: "See the world through my lens", es: "Mira el mundo a través de mi lente" },
+  back: { en: "Back to the eye", es: "Volver al ojo" },
+  plain: { en: "Text version", es: "Versión de texto" },
+  lens: { en: "Through my lens", es: "A través de mi lente" },
+  start: { en: "Start", es: "Inicio" },
+  left: { en: "Look left", es: "Mirar a la izquierda" },
+  right: { en: "Look right", es: "Mirar a la derecha" },
+  around: { en: "Look around", es: "Mirar alrededor" },
+  hint: { en: "Look around. Where you look, there is light.", es: "Mira alrededor. Donde miras, hay luz." },
+  open: { en: "Open", es: "Abrir" },
+  close: { en: "Close", es: "Cerrar" },
   other: { en: "ES", es: "EN" },
   otherLabel: { en: "Ver esta página en español", es: "Read this page in English" },
   medal: {
@@ -58,7 +69,7 @@ export function renderHead(c: Content, lang: Lang): string {
 <link rel="alternate" hreflang="${lang}" href="${path(lang)}">
 <link rel="alternate" hreflang="${other}" href="${path(other)}">
 <link rel="preload" href="/fonts/archivo-expanded-black.woff2" as="font" type="font/woff2" crossorigin>
-<script>document.documentElement.classList.add("js")</script>`;
+<script>(function(d){d.classList.add("js");var plain=/[?&]plain\\b/.test(location.search);if(plain)d.classList.add("plain");else if(!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("scene");setTimeout(function(){if(!d.classList.contains("lens-on"))d.classList.remove("scene")},8000)}})(document.documentElement)</script>`;
 }
 
 // Her own mark, redrawn as a vector so it can look around: a twelve-pointed burst,
@@ -174,6 +185,7 @@ export function renderBody(c: Content, lang: Lang): string {
     <a href="#awards">${t(ui.awards)}</a>
     <a href="#about">${t(ui.about)}</a>
     <a href="#contact">${t(ui.contact)}</a>
+    <a class="bar-lens" href="${path(lang)}">${t(ui.lens)}</a>
     <a class="bar-lang" href="${path(other)}" lang="${other}" hreflang="${other}" aria-label="${t(ui.otherLabel)}">${t(ui.other)}</a>
   </nav>
 </header>
@@ -240,5 +252,40 @@ ${c.jobs.map(job).join("\n")}
   <p>© ${new Date().getFullYear()} ${esc(c.person.name)}</p>
   <p><a href="${path(other)}" lang="${other}" hreflang="${other}">${t(ui.otherLabel)}</a></p>
 </footer>
-<a class="watcher" href="#top" aria-label="${t(ui.top)}">${eye("eye-watcher")}</a>`;
+<a class="watcher" href="#top" aria-label="${t(ui.top)}">${eye("eye-watcher")}</a>
+
+<div class="lens" data-lens="door" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <div class="lens-black" aria-hidden="true"></div>
+  <header class="lens-top">
+    <p class="lens-name">${esc(c.person.name)}<span>${t(c.person.role)}</span></p>
+    <nav aria-label="${t({ en: "Scene", es: "Escena" })}">
+      <button type="button" class="lens-back"><span aria-hidden="true">←</span> ${t(ui.back)}</button>
+      <a class="lens-plain" href="?plain">${t(ui.plain)}</a>
+      <a class="lens-lang" href="${path(other)}" lang="${other}" hreflang="${other}" aria-label="${t(ui.otherLabel)}">${t(ui.other)}</a>
+    </nav>
+  </header>
+  <div class="lens-door">
+    <button type="button" class="lens-enter" disabled>${t(ui.enter)} <span aria-hidden="true">→</span></button>
+  </div>
+  <div class="lens-hud">
+    <p class="lens-hint">${t(ui.hint)}</p>
+    <button type="button" class="lens-open" hidden><small>${t(ui.open)}</small> <span></span> <i aria-hidden="true">→</i></button>
+    <nav class="lens-turn" aria-label="${t(ui.around)}">
+      <button type="button" class="lens-prev" aria-label="${t(ui.left)}">‹</button>
+      <ol class="lens-stops">
+        <li><button type="button" data-stop="top">${t(ui.start)}</button></li>
+        ${c.projects.map((p) => `<li><button type="button" data-stop="${esc(p.id)}">${esc(p.title)}</button></li>`).join("\n        ")}
+        <li><button type="button" data-stop="awards">${t(ui.awards)}</button></li>
+        <li><button type="button" data-stop="about">${t(ui.about)}</button></li>
+        <li><button type="button" data-stop="contact">${t(ui.contact)}</button></li>
+      </ol>
+      <button type="button" class="lens-next" aria-label="${t(ui.right)}">›</button>
+    </nav>
+  </div>
+  <div class="lens-panel" role="dialog" aria-modal="true" hidden>
+    <button type="button" class="lens-close">${t(ui.close)} <span aria-hidden="true">✕</span></button>
+    <div class="lens-sheet"></div>
+  </div>
+</div>`;
 }

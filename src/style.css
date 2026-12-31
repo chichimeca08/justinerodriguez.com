@@ -354,3 +354,60 @@ section[id], article[id] { scroll-margin-top: 0; }
   .js .shot::after { display: none; }
   .js .creed-line { opacity: 1; }
 }
+
+/* ---- through her lens: the 3D scene, laid over the page ---- */
+.lens, .bar-lens { display: none; }
+.plain .bar-lens { display: inline; }
+.scene body { overflow: hidden; }
+.scene :is(main, .bar, .foot, .watcher, .skip) { display: none; }
+.scene .lens { display: block; position: fixed; inset: 0; z-index: 50; background: var(--black); color: var(--cream); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lens canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.4s; cursor: default; }
+.lens.up canvas { opacity: 1; }
+.lens-black { position: absolute; inset: 0; background: var(--black); opacity: 0; pointer-events: none; }
+[data-lens="room"] .lens-black { transition: opacity 0.7s; }
+.lens button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.lens-top { position: absolute; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem var(--pad); font: 600 0.78rem/1 var(--text); letter-spacing: 0.14em; text-transform: uppercase; pointer-events: none; }
+.lens-top nav { display: flex; gap: clamp(0.9rem, 2.4vw, 2rem); align-items: center; }
+.lens-top :is(a, button) { pointer-events: auto; text-decoration: none; padding: 0.5rem 0; text-transform: inherit; letter-spacing: inherit; }
+.lens-top :is(a, button):hover { text-decoration: underline; }
+.lens-name span { opacity: 0.6; margin-left: 0.7em; }
+.lens-top :is(p, a, button) { white-space: nowrap; }
+@media (max-width: 620px) { .lens-name span { display: none; } }
+.lens-lang { border: 1.5px solid currentColor; border-radius: 99px; padding: 0.45rem 0.7rem !important; }
+[data-lens="door"] .lens-back, [data-lens="rush"] .lens-back { display: none; }
+
+.lens-door { position: absolute; inset: auto 0 clamp(3.5rem, 13vh, 8rem) 0; display: flex; justify-content: center; padding: 0 var(--pad); pointer-events: none; transition: opacity 0.5s; }
+.lens-enter { pointer-events: auto; font: 900 clamp(0.78rem, 1.5vw, 1rem)/1.2 var(--display) !important; text-transform: uppercase; letter-spacing: 0.02em; color: #fff !important; background: var(--magenta) !important; border-radius: 99px; padding: 1.15rem 1.7rem !important; transition: transform 0.25s, opacity 0.6s; }
+.lens-enter:hover, .lens-enter:focus-visible { transform: scale(1.05); }
+.lens-enter:disabled { opacity: 0; }
+.lens-enter span { display: inline-block; margin-left: 0.4em; }
+.lens:not([data-lens="door"]) .lens-door { opacity: 0; visibility: hidden; }
+[data-lens="rush"] .lens-top { opacity: 0; transition: opacity 0.4s; }
+
+.lens-hud { position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column; align-items: center; gap: 0.9rem; padding: 0 var(--pad) 1.1rem; pointer-events: none; }
+.lens:not([data-lens="room"]) .lens-hud { display: none; }
+.lens-hud > * { pointer-events: auto; }
+.lens-hint { font-size: 0.85rem; opacity: 0.55; pointer-events: none; text-align: center; animation: lens-hint 9s forwards; }
+@keyframes lens-hint { 0%, 80% { opacity: 0.6; } 100% { opacity: 0; } }
+.lens-open { display: flex; align-items: baseline; gap: 0.6em; background: var(--cream) !important; color: var(--black) !important; border-radius: 99px; padding: 0.85rem 1.4rem !important; font: 900 0.82rem/1.2 var(--display) !important; text-transform: uppercase; max-width: 100%; }
+.lens-open[hidden] { display: none; }
+.lens-open small { font: 600 0.7rem/1 var(--text); letter-spacing: 0.14em; opacity: 0.6; }
+.lens-open i { font-style: normal; }
+.lens-turn { display: flex; align-items: center; gap: 0.6rem; max-width: 100%; }
+.lens-prev, .lens-next { width: 2.6rem; height: 2.6rem; border: 1.5px solid currentColor !important; border-radius: 50%; font-size: 1.3rem !important; line-height: 1 !important; flex: none; }
+.lens-stops { display: flex; gap: 0.2rem; align-items: center; }
+.lens-stops button { font: 600 0.7rem/1 var(--text); letter-spacing: 0.1em; text-transform: uppercase; padding: 0.7rem 0.6rem; opacity: 0.45; white-space: nowrap; transition: opacity 0.3s, color 0.3s; }
+.lens-stops button:hover, .lens-stops button[aria-current] { opacity: 1; }
+.lens-stops button[aria-current] { color: var(--magenta); }
+@media (max-width: 1100px) {
+  .lens-stops button { font-size: 0; padding: 0.9rem 0.3rem; }
+  .lens-stops button::before { content: ""; display: block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
+  .lens-plain { display: none; }
+  [data-lens="door"] .lens-plain { display: inline; }
+}
+
+.lens-panel { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--black); touch-action: pan-y; user-select: text; -webkit-user-select: text; animation: lens-in 0.45s cubic-bezier(0.2, 0.7, 0.1, 1); }
+.lens-panel[hidden] { display: none; }
+@keyframes lens-in { from { opacity: 0; transform: translateY(2rem); } }
+.lens-close { position: fixed; top: 0.9rem; right: var(--pad); z-index: 2; background: var(--black) !important; color: var(--cream) !important; border: 1.5px solid var(--cream) !important; border-radius: 99px; padding: 0.7rem 1.1rem !important; font: 600 0.78rem/1 var(--text) !important; letter-spacing: 0.14em; text-transform: uppercase; }
+.lens-sheet > * { min-height: 100%; }

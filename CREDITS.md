@@ -62,3 +62,13 @@ résumé has been read so far. Nothing from it ships yet.
 | `public/img/work/factory-*.webp` | Frames and storyboard, `Justine-Corpus/.../FABRICA DE LAS EMOCIONES` | Hers |
 | `public/clips/factory.mp4`, `.webp` | 14 silent seconds cut from her film with `blender/clip.py` | Hers |
 | `public/clips/moverse.mp4`, `.webp` | 14 silent seconds cut from the campaign film | **Not cleared:** shows runners' faces and Claro branding |
+
+## Branch `through-the-eye`
+
+| Asset | Source | Licence |
+| --- | --- | --- |
+| 3D eye mark (burst, eye, pupil), built in code in `src/scene/main.ts` | Made for this project, after Justine's own mark | Hers |
+| Room, floor, dust and light | Made for this project, in code | Project |
+
+The room shows the same pictures and clips as branch `honest-work`. The ones marked
+not cleared there are not cleared here either.
