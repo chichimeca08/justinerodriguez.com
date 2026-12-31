@@ -72,3 +72,18 @@ résumé has been read so far. Nothing from it ships yet.
 
 The room shows the same pictures and clips as branch `honest-work`. The ones marked
 not cleared there are not cleared here either.
+
+### Added 31 Dec 2026, published at the site owner's instruction
+
+| Asset | Source | Licence | Note |
+| --- | --- | --- | --- |
+| `spartan-1..4.webp`, `clips/spartan.*` | Frames and a 13 s silent cut from her Young Lions Digital 2025 case film | Hers and her partner's | Shows the Spartan brand mark. The opening seconds with social-media clips of private people, and the frames showing other drinks brands, are left out. |
+| `five-1..4.webp` | Pages from the Five Senses deck for Mercadexpo 2021 | Hers and her team's | Shows the Mercadexpo and UNIBE marks. Pages with speakers' names and photos are left out. |
+| `carretera-1..5.webp` | Pages from her final degree project at UNIBE, 2021 | Hers and her co-author's | Pages with people's photos and student numbers are left out. |
+| `r3000-1,2,3,5.webp`, `clips/r3000.*` | Poster, frames and a 14 s silent cut from the short film R-3000 | Hers and her team's | The poster carries the full film credits and the ITLA mark. |
+| `clips/factory.*`, `clips/moverse.*` | Re-cut so the frame is no longer cropped | As before | The Claro cut shows runners and the Claro race branding. |
+| Clouds, shapes, floor, ceiling burst in the scene | Made for this project, in code | Project | Decoration only. |
+
+Not yet confirmed by Justine herself: every brand mark above and in the earlier
+tables, the runners in the Claro film, and the collaborators named on the R-3000
+poster. Text credits on the site name only her.

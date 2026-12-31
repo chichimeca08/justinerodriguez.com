@@ -38,7 +38,7 @@ export interface Project {
   credits: { name: string; role: L }[];
   image: Picture; // the lead picture
   gallery: Picture[]; // the rest of the case
-  clip?: { src: string; poster: string; label: L }; // a short silent loop cut from her film
+  clip?: { src: string; poster: string; label: L; aspect?: number }; // a short silent loop cut from her film
   video?: { url: string; label: L };
   todo?: L;
 }
@@ -240,6 +240,85 @@ export const content: Content = {
       clip: { src: "/clips/factory.mp4", poster: "/clips/factory.webp", label: { en: "A silent cut from the film.", es: "Un corte sin sonido del video." } },
       todo: { en: "The full film, with sound.", es: "El video completo, con sonido." },
     },
+
+    // The four cases below were added from her project folder. Every line of text is
+    // quoted from her own film, poster or deck; (tr) marks a translation made for this site.
+    {
+      id: "coronate-con-spartan",
+      title: "Corónate con Spartan",
+      category: { en: "Advertising", es: "Publicidad" },
+      role: { en: "Creative team of two", es: "Dupla creativa" },
+      kind: { en: "Young Lions Digital competition entry, Dominican Republic 2025", es: "Pieza para la competencia Young Lions Digital, República Dominicana 2025" },
+      summary: [
+        { en: "From the case film (tr): “Spartan lands in a saturated market, where everyone promises energy. But what the street needs is not just energy. It needs the courage to put the phone down and go out and fight.”", es: "Del video del caso: «Spartan aterriza en un mercado saturado, donde todos prometen energía. Pero lo que la calle necesita no es solo energía. Necesita coraje para soltar el celular y salir a guerrear.»" },
+        { en: "“Whoever just stands there watching never gets crowned. Envy spreads. But if you know how to use it, it turns into fuel to change your story.” The line: Corónate. Acelera tu conquista con Spartan.", es: "«El que se queda viendo nunca corona. La envidia se extiende. Pero si sabes usarla, se convierte en gasolina pa' cambiar tu historia.» El cierre: Corónate. Acelera tu conquista con Spartan." },
+      ],
+      credits: [{ name: "Justine Rodríguez", role: { en: "Creative team of two", es: "Dupla creativa" } }],
+      image: { src: "/img/work/spartan-1.webp", width: 1280, height: 720, alt: { en: "A frame from the case film: the word Corónate in blue lettering under a crown, with the line Acelera tu conquista con Spartan.", es: "Un cuadro del video del caso: la palabra Corónate en letras azules bajo una corona, con la frase Acelera tu conquista con Spartan." } },
+      gallery: [
+        { src: "/img/work/spartan-2.webp", width: 1280, height: 720, alt: { en: "A frame: El que se queda viendo, with cartoon eyes looking on.", es: "Un cuadro: El que se queda viendo, con ojos de caricatura mirando." } },
+        { src: "/img/work/spartan-3.webp", width: 1280, height: 720, alt: { en: "A frame: Pero si sabes usarla, se convierte en gasolina pa' cambiar tu historia, over a flame.", es: "Un cuadro: Pero si sabes usarla, se convierte en gasolina pa' cambiar tu historia, sobre una llama." } },
+        { src: "/img/work/spartan-4.webp", width: 1280, height: 720, alt: { en: "A frame: Necesita coraje para soltar el celular, above a phone.", es: "Un cuadro: Necesita coraje para soltar el celular, sobre un teléfono." } },
+      ],
+      clip: { src: "/clips/spartan.mp4", poster: "/clips/spartan.webp", label: { en: "A silent cut from the case film.", es: "Un corte sin sonido del video del caso." } },
+      todo: { en: "The idea in her words, the result, and the team credits.", es: "La idea en sus palabras, el resultado y los créditos del equipo." },
+    },
+    {
+      id: "linking-worlds",
+      title: "Linking Worlds",
+      category: { en: "Branding", es: "Branding" },
+      role: { en: "Team entry, as Five Senses Agency", es: "Pieza de equipo, como Five Senses Agency" },
+      kind: { en: "Event branding and campaign for Mercadexpo 2021, a contest at UNIBE", es: "Branding de evento y campaña para Mercadexpo 2021, concurso de UNIBE" },
+      brief: { en: "Position Mercadexpo as the portal between the physical and the digital world, in its 30th edition in 2021. (tr)", es: "Posicionar Mercadexpo como el portal entre el mundo físico y digital en la edición 30 del año 2021." },
+      summary: [
+        { en: "The insight, from the deck (tr): a “line” joins the physical world to the digital one. The concept: Mercadexpo, the portal between both worlds. The claim: Linking Worlds, thru the line.", es: "El insight, según la presentación: una «línea» une el mundo físico con el mundo digital. El concepto: Mercadexpo, el portal entre ambos mundos. El claim: Linking Worlds, thru the line." },
+      ],
+      credits: [{ name: "Justine Rodríguez", role: { en: "Team entry", es: "Pieza de equipo" } }],
+      image: { src: "/img/work/five-1.webp", width: 1600, height: 900, alt: { en: "The claim on purple and orange: Linking Worlds, thru the line.", es: "El claim sobre morado y naranja: Linking Worlds, thru the line." } },
+      gallery: [
+        { src: "/img/work/five-2.webp", width: 1600, height: 900, alt: { en: "Three posters for the event on a concrete wall.", es: "Tres afiches del evento sobre una pared de concreto." } },
+        { src: "/img/work/five-3.webp", width: 1600, height: 900, alt: { en: "The event kit box, in purple with a striped band.", es: "La caja del kit del evento, en morado con una franja de colores." } },
+        { src: "/img/work/five-4.webp", width: 1600, height: 900, alt: { en: "The event mark on white: bands of colour above the words Congreso Virtual Linking Worlds, thru the line.", es: "La marca del evento sobre blanco: franjas de color sobre las palabras Congreso Virtual Linking Worlds, thru the line." } },
+      ],
+      todo: { en: "Her role in the team, and the team credits.", es: "Su rol en el equipo y los créditos del equipo." },
+    },
+    {
+      id: "de-carretera",
+      title: "De Carretera",
+      category: { en: "Branding", es: "Branding" },
+      role: { en: "Co-author", es: "Coautora" },
+      kind: { en: "Final degree project at UNIBE, 2021: the launch of a new brand of Dominican dulces criollos", es: "Proyecto final de grado en UNIBE, 2021: lanzamiento de una nueva marca de dulces criollos dominicanos" },
+      summary: [
+        { en: "From the project (tr): “A 100% Dominican brand that looks to connect, naturally, with the social reasons it exists, and that lifts up its culture in everything it does: proud of where it comes from, and out to make an impact that carries what we are ‘from here to the world’ and, of course, ‘to our people’.”", es: "Del proyecto: «Una marca 100% dominicana que busca conectar con naturalidad las razones sociales de porqué existe, y que enaltece su cultura en todo lo que hace, porque es orgullosa de donde viene pero que también busca generar un impacto que pueda potencializar lo que somos, “de aquí pa'l mundo” y por supuesto, “para nuestra gente”.»" },
+        { en: "The mantra: Conecta con un dulce propósito (connect with a sweet purpose). The tagline: Dulce para nuestra gente.", es: "El mantra: Conecta con un dulce propósito. El lema: Dulce para nuestra gente." },
+      ],
+      credits: [{ name: "Justine Rodríguez", role: { en: "Co-author", es: "Coautora" } }],
+      image: { src: "/img/work/carretera-1.webp", width: 1600, height: 900, alt: { en: "A delivery van wrapped in the brand's pattern of green, orange and yellow tiles.", es: "Una furgoneta de reparto con el patrón de la marca en cuadros verdes, naranjas y amarillos." } },
+      gallery: [
+        { src: "/img/work/carretera-2.webp", width: 1600, height: 900, alt: { en: "The De Carretera logo on brown, with the line Dulce para nuestra gente.", es: "El logo De Carretera sobre marrón, con la frase Dulce para nuestra gente." } },
+        { src: "/img/work/carretera-3.webp", width: 1600, height: 900, alt: { en: "The brand pattern: tiles with line drawings of fruit, sweets and faces.", es: "El patrón de la marca: cuadros con dibujos de línea de frutas, dulces y rostros." } },
+        { src: "/img/work/carretera-4.webp", width: 1600, height: 900, alt: { en: "Packaging for dulce de leche: a box with the pattern and logo.", es: "Empaque de dulce de leche: una caja con el patrón y el logo." } },
+        { src: "/img/work/carretera-5.webp", width: 1600, height: 900, alt: { en: "A billboard: two hands sharing a sweet beside the logo.", es: "Una valla: dos manos compartiendo un dulce junto al logo." } },
+      ],
+      todo: { en: "Her part in the project, and the credits.", es: "Su parte en el proyecto y los créditos." },
+    },
+    {
+      id: "r-3000",
+      title: "R-3000: The Robot Kid",
+      category: { en: "3D animation", es: "Animación 3D" },
+      role: { en: "Co-director, script and storyboard", es: "Codirectora, guion y storyboard" },
+      kind: { en: "Animated short film at ITLA, class of 2017–2019", es: "Cortometraje animado en ITLA, promoción 2017–2019" },
+      summary: [],
+      credits: [{ name: "Justine Rodríguez", role: { en: "Co-director, script and storyboard", es: "Codirectora, guion y storyboard" } }],
+      image: { src: "/img/work/r3000-1.webp", width: 1600, height: 900, alt: { en: "The film poster: a small round-headed robot holding a purple rose under green trees, with the title R-3000, The Robot Kid, and the credits.", es: "El afiche del corto: un pequeño robot de cabeza redonda con una rosa morada bajo árboles verdes, con el título R-3000, The Robot Kid, y los créditos." } },
+      gallery: [
+        { src: "/img/work/r3000-2.webp", width: 1280, height: 548, alt: { en: "A frame: the robot in profile, its two eyes glowing yellow.", es: "Un cuadro: el robot de perfil, con sus dos ojos encendidos en amarillo." } },
+        { src: "/img/work/r3000-3.webp", width: 1280, height: 548, alt: { en: "A frame: the robot at a workbench beside a glowing blue hologram of itself.", es: "Un cuadro: el robot en una mesa de trabajo junto a un holograma azul de sí mismo." } },
+        { src: "/img/work/r3000-5.webp", width: 1280, height: 548, alt: { en: "A frame: a plant on a windowsill behind dusty glass.", es: "Un cuadro: una planta en una ventana tras un vidrio polvoriento." } },
+      ],
+      clip: { src: "/clips/r3000.mp4", poster: "/clips/r3000.webp", aspect: 960 / 412, label: { en: "A silent cut from the film.", es: "Un corte sin sonido del corto." } },
+      todo: { en: "The story in her words, and the full film.", es: "La historia en sus palabras, y el corto completo." },
+    },
   ],
 
   // Order: newest first. Wording follows her résumé.
@@ -319,6 +398,7 @@ export const content: Content = {
       medal: "gold",
       category: { en: "Event branding, design and campaign contest", es: "Branding de evento, concurso de diseño y campaña" },
       work: "Five Senses",
+      project: "linking-worlds",
       todo: { en: "Confirm the title of the piece.", es: "Confirmar el título de la pieza." },
     },
     {

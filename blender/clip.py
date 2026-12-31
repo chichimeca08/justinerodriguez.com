@@ -12,6 +12,8 @@ strip = strips.new_movie("clip", src, 1, 1)
 info = bpy.data.movieclips.load(src)
 fps = round(info.fps) or 30
 w0, h0 = info.size
+# The strip is drawn at its own size, so scale it down to the frame or it is cropped.
+strip.transform.scale_x = strip.transform.scale_y = width / w0
 r = scene.render
 r.fps = fps
 r.resolution_x = width

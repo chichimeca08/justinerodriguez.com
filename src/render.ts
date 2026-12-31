@@ -32,8 +32,10 @@ const ui = {
   start: { en: "Start", es: "Inicio" },
   left: { en: "Look left", es: "Mirar a la izquierda" },
   right: { en: "Look right", es: "Mirar a la derecha" },
+  up: { en: "Look up", es: "Mirar arriba" },
+  down: { en: "Look down", es: "Mirar abajo" },
   around: { en: "Look around", es: "Mirar alrededor" },
-  hint: { en: "Look around. Where you look, there is light.", es: "Mira alrededor. Donde miras, hay luz." },
+  hint: { en: "Look around, and up and down. Where you look, there is light.", es: "Mira alrededor, arriba y abajo. Donde miras, hay luz." },
   open: { en: "Open", es: "Abrir" },
   close: { en: "Close", es: "Cerrar" },
   other: { en: "ES", es: "EN" },
@@ -58,6 +60,10 @@ const tone: Record<string, { bg: string; ink: string; hot?: string; eye: string;
   "love-language-lessons": { bg: "#74dd00", ink: "#0c1a06", eye: "#0c0c0f", pupil: "#74dd00" },
   "art-of-waiting": { bg: "#15120e", ink: "#ece2cf", hot: "#c9a24b", eye: "#c9a24b" },
   "factory-of-emotions": { bg: "#f1646b", ink: "#1c0f12", eye: "#0c0c0f", pupil: "#f1646b" },
+  "coronate-con-spartan": { bg: "#0a49c9", ink: "#ffffff", hot: "#ffd83a", eye: "#ffd83a" },
+  "linking-worlds": { bg: "#5a1fe0", ink: "#ffffff", hot: "#ffc917", eye: "#ffc917" },
+  "de-carretera": { bg: "#fbeedb", ink: "#5a2d12", hot: "#e0701c", eye: "#5a2d12", pupil: "#fbeedb" },
+  "r-3000": { bg: "#10211f", ink: "#e9efe2", hot: "#7fd6c4", eye: "#7fd6c4" },
 };
 
 export const path = (lang: Lang) => (lang === "en" ? "/" : "/es/");
@@ -151,7 +157,7 @@ export function renderBody(c: Content, lang: Lang): string {
       ${p.todo ? todo(p.todo) : ""}
     </div>
     <div class="case-media${[p.image, ...p.gallery].some((g) => shape(g) === "tall") ? " boards" : ""}">
-      ${p.clip ? `<figure class="shot wide lead"><video controls muted loop playsinline preload="none" poster="${esc(p.clip.poster)}" src="${esc(p.clip.src)}" aria-label="${t(p.clip.label)}"></video></figure>` : ""}
+      ${p.clip ? `<figure class="shot wide lead"><video controls muted loop playsinline preload="none" width="960" height="${Math.round(960 / (p.clip.aspect ?? 16 / 9))}" data-poster="${esc(p.clip.poster)}" src="${esc(p.clip.src)}"${p.clip.aspect ? ` data-aspect="${p.clip.aspect.toFixed(3)}"` : ""} aria-label="${t(p.clip.label)}"></video></figure>` : ""}
       <figure class="shot ${shape(p.image)}${p.clip ? "" : " lead"}">${img(p.image)}</figure>
       ${p.gallery.map((g) => `<figure class="shot ${shape(g)}">${img(g)}</figure>`).join("\n      ")}
     </div>
@@ -257,6 +263,7 @@ ${c.jobs.map(job).join("\n")}
 <div class="lens" data-lens="door" hidden>
   <canvas aria-hidden="true"></canvas>
   <div class="lens-black" aria-hidden="true"></div>
+  <div class="lens-wake" aria-hidden="true"><b></b><i></i></div>
   <header class="lens-top">
     <p class="lens-name">${esc(c.person.name)}<span>${t(c.person.role)}</span></p>
     <nav aria-label="${t({ en: "Scene", es: "Escena" })}">
@@ -275,13 +282,17 @@ ${c.jobs.map(job).join("\n")}
       <button type="button" class="lens-prev" aria-label="${t(ui.left)}">‹</button>
       <ol class="lens-stops">
         <li><button type="button" data-stop="top">${t(ui.start)}</button></li>
-        ${c.projects.map((p) => `<li><button type="button" data-stop="${esc(p.id)}">${esc(p.title)}</button></li>`).join("\n        ")}
+        ${c.projects.map((p) => `<li><button type="button" data-stop="${esc(p.id)}" title="${esc(p.title)}">${esc(p.title)}</button></li>`).join("\n        ")}
         <li><button type="button" data-stop="awards">${t(ui.awards)}</button></li>
         <li><button type="button" data-stop="about">${t(ui.about)}</button></li>
         <li><button type="button" data-stop="contact">${t(ui.contact)}</button></li>
       </ol>
       <button type="button" class="lens-next" aria-label="${t(ui.right)}">›</button>
     </nav>
+    <div class="lens-tilt">
+      <button type="button" class="lens-up" aria-label="${t(ui.up)}">›</button>
+      <button type="button" class="lens-down" aria-label="${t(ui.down)}">›</button>
+    </div>
   </div>
   <div class="lens-panel" role="dialog" aria-modal="true" hidden>
     <button type="button" class="lens-close">${t(ui.close)} <span aria-hidden="true">✕</span></button>

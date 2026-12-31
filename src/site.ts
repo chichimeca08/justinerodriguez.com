@@ -93,6 +93,12 @@ const reading = new IntersectionObserver((seen) => {
 }, { rootMargin: "-30% 0px -30% 0px" });
 $$(".creed-line").forEach((el) => reading.observe(el));
 
+// ---- a clip's still picture is fetched only as the visitor nears it
+const near = new IntersectionObserver((seen) => {
+  for (const s of seen) if (s.isIntersecting) { const v = s.target as HTMLVideoElement; v.poster = v.dataset.poster ?? ""; near.unobserve(v); }
+}, { rootMargin: "100% 0px" });
+$$<HTMLVideoElement>("video").forEach((v) => near.observe(v));
+
 // ---- clips play, silent, only while they are on screen
 if (!calm) {
   const playing = new IntersectionObserver((seen) => {

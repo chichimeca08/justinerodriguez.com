@@ -19,13 +19,16 @@ await snap("0-door", 2000);
 await page.locator(".lens-enter").click();
 await snap("1-rush", 900);
 await page.waitForSelector('.lens[data-lens="room"]');
-await snap("2-arrive", 2500);
+await snap("2-wake-a", 550); await snap("2-wake-b", 600); await snap("2-wake-c", 800);
+await snap("2-arrive", 3500);
 const stops = await page.locator(".lens-stops button").evaluateAll((b) => b.map((x) => x.dataset.stop));
 for (const [i, id] of stops.entries()) {
   await page.locator(`.lens-stops button[data-stop="${id}"]`).click();
   await snap(`3-${i}-${id}`, 2600);
 }
 if (size === "desktop") { await page.mouse.move(view.width * 0.3, view.height * 0.35); await snap("4-light-aside", 1500); }
+await page.keyboard.press("ArrowUp"); await page.keyboard.press("ArrowUp"); await page.keyboard.press("ArrowUp"); await snap("4-up", 2200);
+for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowDown"); await snap("4-down", 2200);
 await page.locator('.lens-stops button[data-stop="art-of-waiting"]').click();
 await page.waitForTimeout(2000);
 await page.locator(".lens-open").click();

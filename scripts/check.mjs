@@ -11,7 +11,7 @@ const sizes = {
   tablet: { width: 820, height: 1180 },
   phone: { width: 390, height: 844 },
 };
-const CASES = ["moverse-es-la-meta", "art-of-waiting", "love-language-lessons", "factory-of-emotions"];
+const CASES = ["moverse-es-la-meta", "art-of-waiting", "love-language-lessons", "factory-of-emotions", "coronate-con-spartan", "linking-worlds", "de-carretera", "r-3000"];
 const BUDGET = 200 * 1024; // the text version: what loads before the visitor scrolls
 const SCENE = 8 * 1024 * 1024; // the scene: everything fetched before it can be entered
 mkdirSync(".shots", { recursive: true });
@@ -77,6 +77,7 @@ for (const [lang, path] of [["en", "/"], ["es", "/es/"]]) {
       await page.waitForLoadState("networkidle");
       ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "nothing spills sideways");
       ok(await page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0)), "every picture loaded");
+      await page.waitForTimeout(600); // let the last arrivals finish
       const hidden = await page.evaluate(() =>
         [...document.querySelectorAll(".rise, .idx li, .award, .job")]
           .filter((el) => { const s = getComputedStyle(el); return s.opacity === "0" || s.clipPath.includes("100%"); }).length
@@ -170,7 +171,12 @@ for (const [lang, path] of [["en", "/"], ["es", "/es/"]]) {
       for (let i = 0; i < 60 && !seen.media.includes("/clips/factory.mp4"); i++) await page.waitForTimeout(250);
       ok(seen.media.includes("/clips/factory.mp4"), "its clip is fetched once the light is on it");
       await press(".lens-next");
-      ok(await lit("awards"), "the arrow button turns on to the next stop");
+      ok(await lit("coronate-con-spartan"), "the arrow button turns on to the next stop");
+      await page.keyboard.press("ArrowUp");
+      await page.keyboard.press("ArrowUp");
+      await page.keyboard.press("ArrowUp");
+      await page.waitForFunction(() => !document.querySelector(".lens-stops [aria-current]"), null, { timeout: 8000 }).then(() => ok(true, "the eye can look up, away from the work"), () => ok(false, "the eye can look up, away from the work"));
+      await page.screenshot({ path: `.shots/check-${lang}-${size}-up.png` });
       await press('.lens-stops button[data-stop="art-of-waiting"]');
       ok(await lit("art-of-waiting"), "and back round to another");
       await page.waitForTimeout(2200);

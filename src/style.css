@@ -399,9 +399,32 @@ section[id], article[id] { scroll-margin-top: 0; }
 .lens-stops button { font: 600 0.7rem/1 var(--text); letter-spacing: 0.1em; text-transform: uppercase; padding: 0.7rem 0.6rem; opacity: 0.45; white-space: nowrap; transition: opacity 0.3s, color 0.3s; }
 .lens-stops button:hover, .lens-stops button[aria-current] { opacity: 1; }
 .lens-stops button[aria-current] { color: var(--magenta); }
+/* Twelve stops are too many to name in a row: each is a dot, and the one in the light is named on the button above. */
+.lens-stops button { font-size: 0; padding: 0.9rem 0.32rem; }
+.lens-stops button::before { content: ""; display: block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
+.lens-tilt { position: absolute; right: var(--pad); bottom: 50%; transform: translateY(50%); display: flex; flex-direction: column; gap: 0.6rem; }
+.lens-tilt button { width: 2.6rem; height: 2.6rem; border: 1.5px solid currentColor !important; border-radius: 50%; font-size: 1.3rem !important; line-height: 1 !important; opacity: 0.7; }
+.lens-tilt button:hover { opacity: 1; }
+.lens-up { transform: rotate(-90deg); }
+@media (max-width: 700px) { .lens-tilt { display: none; } } /* fingers drag instead */
+.lens-down { transform: rotate(90deg); }
+
+/* Opening her eye: the lids part, close once, and open on a flood of light and colour. */
+@property --lid { syntax: "<number>"; inherits: true; initial-value: 200; }
+.lens-wake { position: absolute; inset: 0; pointer-events: none; display: none; --lid: 200; }
+.lens.waking .lens-wake { display: block; animation: lens-lid 3.6s cubic-bezier(0.5, 0, 0.3, 1) both; }
+.lens-wake i { position: absolute; inset: 0; background: radial-gradient(ellipse 95vw calc(var(--lid) * 1vh) at 50% 50%, transparent 52%, #050506 78%); }
+.lens-wake b { position: absolute; inset: 0; mix-blend-mode: screen; animation: lens-glare 3.6s ease-out both;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 24% 36%, rgba(208, 39, 182, 0.85), transparent 42%),
+    radial-gradient(circle at 78% 30%, rgba(255, 216, 58, 0.7), transparent 40%),
+    radial-gradient(circle at 70% 76%, rgba(153, 206, 39, 0.7), transparent 42%),
+    radial-gradient(circle at 26% 78%, rgba(47, 107, 255, 0.7), transparent 44%); }
+@keyframes lens-lid { 0% { --lid: 0; } 16% { --lid: 16; } 27% { --lid: 2; } 44% { --lid: 30; } 54% { --lid: 12; } 100% { --lid: 260; } }
+@keyframes lens-glare { 0% { opacity: 0; } 16% { opacity: 1; } 27% { opacity: 0.6; } 46% { opacity: 1; } 100% { opacity: 0; } }
+
 @media (max-width: 1100px) {
-  .lens-stops button { font-size: 0; padding: 0.9rem 0.3rem; }
-  .lens-stops button::before { content: ""; display: block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
   .lens-plain { display: none; }
   [data-lens="door"] .lens-plain { display: inline; }
 }

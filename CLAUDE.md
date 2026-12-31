@@ -1,113 +1,70 @@
 # justinerodriguez.com
 
-Personal site for Justine Rodriguez, copywriter. Built as an interactive 3D scene: a
-doll in her box and a dream house that opens into rooms of her portfolio. Concept,
-known facts and open questions are in `PRD.md`. Read it first.
-
-Justine owns the content and the approvals unless `PRD.md` says otherwise.
+Personal site for Justine Rodriguez, copywriter. The visitor meets her eye mark as a
+3D model on black, presses one button, rushes in through the pupil and becomes the
+eye: it opens on a flood of light and colour, and from then on only what it looks at
+is lit. Her work, awards and words hang in a ring around it. `PRD.md` holds the
+earlier brief (a doll house) and the open content questions; the doll house itself
+was dropped.
 
 This repository is public. Never commit her phone number, a second email address,
 or anything else personal, in code, tests or documents.
 
 ## Process
 
-- Work in phases. Stop for approval at the end of each one. Do not start the next
-  phase unasked.
-- Commit locally after each approved phase. Never push, deploy, buy anything or touch
-  DNS without asking first. The live WordPress site stays untouched until told.
-- Show changes on localhost first.
-- Before saying something is done, run the Playwright check and look at the
-  screenshots yourself.
+- Show changes on localhost first, run the check, and look at the screenshots before
+  saying something is done.
+- `main` is published by GitHub Pages on every push. Do not buy anything or touch DNS
+  without asking.
 - Say plainly what could not be verified (for example frame rate on real hardware).
-
-## Phases
-
-0. `PRD.md` and this file.
-1. Plain static page with all the real content, from one data file. It is the
-   fallback for reduced motion, no WebGL and search engines. It must work with
-   JavaScript off.
-2. One still image of the scene, modelled by Python scripts driving Blender. Three
-   rough compositions, each with its three biggest flaws listed, then refine the one
-   chosen. Go/no-go gate for the 3D.
-3. One working object in the browser: lighting baked into textures, exported as GLB,
-   drawn with Three.js. Show the still first and fade to the live scene once loaded.
-4. The remaining objects one at a time, then sound (off by default), keyboard access
-   and phones.
 
 ## Content rules
 
 - Never invent employers, dates, numbers, quotes, awards, clients or projects.
   Anything missing gets a visible `TODO` on the page.
-- All content lives in one data file. The plain page and the 3D scene both read it.
-  Words on 3D objects are drawn from it, never typed a second time.
-- Fine to publish: her email and current employer, once she supplies them.
-- Never publish: her phone number, home address, or anything personal she has not
-  put in the data file herself.
+- All content lives in `src/content.ts`. The page is rendered from it at build time,
+  and the scene reads every word and picture from that rendered page, so nothing is
+  typed twice.
+- Fine to publish: her email and current employer.
+- Never publish: her phone number, home address, student numbers, or anything
+  personal she has not put in the data file herself.
 - Label student, proactive and spec work as such. Never imply a brand was a client
   unless she confirms it.
-- No real company logos until she approves each one. This includes logos inside her
-  own artwork (Duolingo, Instagram, Cannes Lions, gob.do, game screenshots) and the
-  real shapes of the Clio and Cannes Lions trophies.
-- No photo showing another person until she approves that photo.
-- Collaborators' names appear only as she approves them.
-- Look at every image or clip of hers before it is published.
-
-## Originality
-
-- Barbie and Polly Pocket describe the feeling only. No Mattel names, logos,
-  lettering, box designs or doll likenesses anywhere a visitor can see, including
-  titles, alt text and file names that ship.
-- felixrieseberg.com is a quality bar only. Do not copy its scene, objects, code or
-  assets.
-- The sibling project `../michaelvpatterson.com` followed the same brief. Its
-  structure (object modules, bake script writing positions, the check script) may be
-  used as a pattern. Its booth, models and content are not reused.
-
-## The finished scene
-
-- Fills the window. On top of the picture only: a way in, a back button, sound,
-  "text version", and a short caption for the picked item.
-- The visitor arrives at a distance, walks up, looks around; the camera flies to
-  whatever they pick. Words for each thing are on the thing where possible.
-- Detailed models, not boxes. Real design files of hers are used at true scale.
-- Small signs of life: light beams, dust, things that move when touched, screens
-  that play.
-- Escape, the back button and scrolling each step back one level. It must always be
-  possible to get back in.
-- Store nothing between visits: no cookies, no local storage, no saved "plain mode".
-  No third-party embeds; clips are self-hosted or the object links out.
-- Phones get the 3D scene. Upright phones: closer framing, a few fixed views moved
-  between by swipe or arrow buttons, no free dragging. A tap near an object picks
-  it. A stray tap never throws the visitor out.
-- Every clickable object also has a real button for keyboard and screen readers.
-- Respect `prefers-reduced-motion`: those visitors get the plain page.
+- Client and brand marks inside her own work, pictures of other people, and
+  collaborators' names are listed in `CREDITS.md` with whether she has confirmed them.
+  Text credits name only her until she confirms the others.
+- Look at every image or clip of hers before it is published. Leave out frames that
+  show private people (for example the social-media clips at the start of a case film).
+- The clouds and shapes between the stops are decoration. They stand for no project.
 
 ## Tech rules
 
 - Vite, TypeScript and plain Three.js. Justify any other dependency before adding
   it. Add-ons that ship inside the `three` package are not new dependencies.
-- Budgets: plain page under 200 KB. Scene under 8 MB before it is interactive.
-  60 fps on a normal laptop. Video and other heavy media load only after the scene
-  is up.
-- Each object is its own module with `mount`, `frame`, `input` and `stop` hooks.
-- Positions come from a file the Blender script writes. Never type a position by
-  hand in two places.
-- The Playwright check covers desktop, tablet and phone sizes, by mouse, keyboard
-  and touch, and exits non-zero on any failure.
-
-## Assets
-
-- Use only assets Justine owns, CC0 assets, or ones made for this project. Log each
-  in `CREDITS.md` with source and licence before it ships.
-- `media/` and `Justine-Corpus/` are raw source material and are never committed. Copy an approved, resized
-  file into the site's own assets folder when it is cleared.
+- Budgets: text version under 200 KB before scrolling. Scene under 8 MB before it can
+  be entered. 60 fps on a normal laptop. Clips load only when the light finds them.
+- Store nothing between visits: no cookies, no local storage. No third-party
+  requests; clips are self-hosted.
+- Reduced motion, no WebGL, or `?plain` in the address gets the text version, which
+  must also work with JavaScript off.
+- Every stop is a real button for keyboard and screen readers. Escape steps back one
+  level. It must always be possible to get back in.
 
 ## Language and look
 
 - English at `/`, Spanish at `/es/`. Every visible string has both. Labels live in
   `src/render.ts`, content in `src/content.ts`.
-- Palette: near-black `#15151b`, cream `#f4f1ed`, magenta `#d027b6`, lime
-  `#99ce27`, white. Type: Montserrat (self-hosted). Sweet, but not Barbie pink.
+- Palette: black `#0c0c0f`, cream `#f4f1ed`, magenta `#d027b6`, lime `#99ce27`; each
+  case adds the colours of its own work. Type: Archivo Expanded Black and DM Sans,
+  self-hosted.
+
+## How it is put together
+
+- `vite.config.ts` renders `index.html` and `es/index.html` from `src/content.ts`
+  through `src/render.ts`.
+- `src/boot.ts` loads the scene, or `src/site.ts` (motion for the text version).
+- `src/scene/main.ts` is the whole scene: the eye model, the room, the light, input.
+  Stops are spaced evenly round a ring; add a case to `content.ts` and it gets a stop.
 
 ## Commands
 
@@ -115,47 +72,21 @@ or anything else personal, in code, tests or documents.
   4173 belongs to the sibling site; do not use or stop it.
 - `. ./.pwenv && npm run check`: the Playwright check against the preview server.
   Both languages, three sizes, JavaScript on and off, mouse, keyboard and touch,
-  page weight, no stored data, no phone number, no third-party requests. Exits
-  non-zero on any failure. Screenshots go to `.shots/`; look at them.
+  weight, no stored data, no phone number, no third-party requests. Exits non-zero
+  on any failure. Screenshots go to `.shots/`; look at them.
+- `node scripts/look.mjs [desktop|tablet|phone]`: screenshots of the eye and each stop.
+- `node scripts/img.mjs <src> <out.webp> <width>`: resize a picture.
+- `blender.exe -b --factory-startup -P "$(wslpath -w blender/clip.py)" -- <src> <out.mp4> <start s> <length s> <width>`:
+  cut a silent loop from a film (absolute Windows paths).
+- `node scripts/poster.mjs <clip.mp4> <out.webp> <second>`: a still from a clip.
 
-- `blender/house.py`: builds the doll box and the house from code. `-- wide box house`
-  renders stills into `blender/out/`.
-- `blender/bake.py`: bakes the light into two textures, writes `public/scene/house.glb`
-  and `src/scene/anchors.json`. About 20 seconds with `-- --quick`, two minutes without.
-  Run both as `blender.exe -b --factory-startup -P "$(wslpath -w blender/bake.py)"`.
-- After a bake: `npm run build`, then `node scripts/poster.mjs` (screenshots the live
-  scene from the aisle into `public/scene/poster.jpg`), then `npm run build` again.
-- `node scripts/look.mjs [base] [desktop|phone] [item ids]`: screenshots of the live
-  scene for looking at.
+## Assets
 
-## How the scene is put together
-
-- `src/boot.ts` decides who gets the scene (WebGL 2, no reduced motion, no `?plain`)
-  and builds the few buttons that sit on top of it. The plain page stays underneath.
-- `src/scene/main.ts` runs the camera, picking, markers and caption. Three levels:
-  0 the aisle, 1 walked up, 2 looking at one thing. Back, Escape and scrolling each
-  step back one level.
-- Each object is a module in `src/scene/objects/` with `mount`, `frame`, `input`, `stop`.
-- Every camera view is a shot in `anchors.json`: look at a point from a direction, far
-  enough to fit a width and height. This is what makes phones work: the same shots
-  frame themselves for any window shape.
-- `src/scene/items.ts` turns the data file into the caption for each pickable thing.
+- Use only assets Justine owns, CC0 assets, or ones made for this project. Log each
+  in `CREDITS.md` with source and licence before it ships.
+- `media/` and `Justine-Corpus/` are raw source material and are never committed.
 
 ## Environment
 
-- This machine is WSL on Windows. Blender is installed on the Windows side and was
-  run from WSL in the sibling project as
-  `blender.exe -b --factory-startup -P "$(wslpath -w script.py)"`. Check it still
-  works before relying on it. Ask before installing anything.
-
-## Branch `through-the-eye` (not yet approved)
-
-This branch replaces the doll house with a new idea; the sections above still
-describe the old one and get rewritten only if this is approved.
-
-- `src/scene/main.ts`: her eye mark as a 3D model in a black room, one button, a rush
-  through the pupil, then a ring of eight stops lit only where the visitor looks.
-  It reads every word and picture from the rendered page, so nothing is typed twice.
-- `src/boot.ts` loads the scene, or `src/site.ts` (the text version) for reduced
-  motion, no WebGL, or `?plain`.
-- `node scripts/look.mjs [desktop|tablet|phone]`: screenshots of the eye and each stop.
+- WSL on Windows. Blender is installed on the Windows side. Ask before installing
+  anything.
