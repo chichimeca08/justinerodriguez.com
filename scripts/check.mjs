@@ -182,15 +182,43 @@ for (const [lang, path] of [["en", "/"], ["es", "/es/"]]) {
       await page.waitForTimeout(2200);
       await page.screenshot({ path: `.shots/check-${lang}-${size}-room.png` });
 
+      // Into the case: her work on the objects it was made for.
       await press(".lens-open");
-      ok((await state("panel")) && (await page.locator(".lens-sheet h3").first().innerText()).toLowerCase().includes("art of waiting"), "opening a stop shows its case");
+      ok(await state("case"), "opening a stop steps into its case");
+      await page.waitForTimeout(900);
+      const pieces = () => page.locator(".lens-count").innerText();
+      ok(/^1 \/ \d+$/.test(await pieces()), `the case holds its artifacts (${await pieces()})`);
+      await press(".lens-next");
+      await press(".lens-next");
+      await page.waitForFunction(() => document.querySelector(".lens-count").textContent.startsWith("3"), null, { timeout: 8000 }).then(() => ok(true, "the arrow turns from one artifact to the next"), () => ok(false, "the arrow turns from one artifact to the next"));
+      ok((await page.locator(".lens-caption").innerText()).length > 10, "each artifact says what it shows");
+      await page.waitForTimeout(1800);
+      await page.screenshot({ path: `.shots/check-${lang}-${size}-case.png` });
+      await press(".lens-open");
+      ok((await state("panel")) && (await page.locator(".lens-sheet h3").first().innerText()).toLowerCase().includes("art of waiting"), "the same case can be read as plain text");
       await page.keyboard.press("Escape");
-      ok(await state("room"), "Escape closes the case");
+      ok(await state("case"), "Escape closes the text");
+      await page.keyboard.press("Escape");
+      ok(await state("room"), "Escape again steps back out to the ring");
+      await page.waitForTimeout(900);
       const mid = { x: sizes[size].width / 2, y: sizes[size].height * 0.5 };
       if (touch) await page.touchscreen.tap(mid.x, mid.y); else await page.mouse.click(mid.x, mid.y);
-      ok(await state("panel"), `${touch ? "tapping" : "clicking"} the lit work opens it too`);
-      await press(".lens-close");
-      ok(await state("room"), "the close button closes it");
+      ok(await state("case"), `${touch ? "tapping" : "clicking"} the lit work opens it too`);
+      await page.waitForTimeout(700);
+      await press(".lens-back");
+      ok(await state("room"), "the back button steps out of it");
+      await page.waitForTimeout(900);
+      await press('.lens-stops button[data-stop="awards"]');
+      ok(await lit("awards"), "the awards have a stop");
+      await press(".lens-open");
+      ok(await state("case"), "and open into medals and a list, not a web page");
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `.shots/check-${lang}-${size}-awards.png` });
+      await page.keyboard.press("Escape");
+      ok(await state("room"), "and back out");
+      await page.waitForTimeout(900);
+      await press('.lens-stops button[data-stop="art-of-waiting"]');
+      ok(await lit("art-of-waiting"), "back at a case in the ring");
       if (!touch) {
         const before = await page.locator(".lens-stops [aria-current]").getAttribute("data-stop");
         await page.mouse.move(mid.x, mid.y);

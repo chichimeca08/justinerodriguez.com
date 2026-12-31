@@ -63,8 +63,15 @@ or anything else personal, in code, tests or documents.
 - `vite.config.ts` renders `index.html` and `es/index.html` from `src/content.ts`
   through `src/render.ts`.
 - `src/boot.ts` loads the scene, or `src/site.ts` (motion for the text version).
-- `src/scene/main.ts` is the whole scene: the eye model, the room, the light, input.
+- `src/scene/main.ts` runs the scene: the eye model, the ring of stops, input.
   Stops are spaced evenly round a ring; add a case to `content.ts` and it gets a stop.
+- `src/scene/artifacts.ts` builds the inside of a stop. Her work is advertising, so
+  each picture goes on the object it was made for: billboard, street poster case,
+  gilt frame, phone, laptop, old television, hoarding poster, cinema, film strip,
+  clipboard. Set `on` beside a picture or clip in `content.ts` to choose. The words of
+  the case are typed onto clipboard sheets. Awards hang as medals. Nothing opens as a
+  web page unless the visitor asks to "read as text".
+- `src/scene/kit.ts` holds what both share: the gaze light, materials, drawn words.
 
 ## Commands
 

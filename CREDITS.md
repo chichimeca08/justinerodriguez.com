@@ -83,6 +83,7 @@ not cleared there are not cleared here either.
 | `r3000-1,2,3,5.webp`, `clips/r3000.*` | Poster, frames and a 14 s silent cut from the short film R-3000 | Hers and her team's | The poster carries the full film credits and the ITLA mark. |
 | `clips/factory.*`, `clips/moverse.*` | Re-cut so the frame is no longer cropped | As before | The Claro cut shows runners and the Claro race branding. |
 | Clouds, shapes, floor, ceiling burst in the scene | Made for this project, in code | Project | Decoration only. |
+| Billboard, street poster case, frame, phone, laptop, television, hoarding, cinema, film strip, clipboard and medals in the scene | Made for this project, in code (`src/scene/artifacts.ts`) | Project | Generic objects; no maker's product is copied. |
 
 Not yet confirmed by Justine herself: every brand mark above and in the earlier
 tables, the runners in the Claro film, and the collaborators named on the R-3000

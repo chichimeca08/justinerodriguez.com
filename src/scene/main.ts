@@ -11,240 +11,14 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-const BLACK = 0x0c0c0f;
-const CREAM = "#f4f1ed";
-const MAGENTA = "#d027b6";
-const MEDAL: Record<string, string> = { gold: "#d9a520", silver: "#a9adb5", bronze: "#b5713a" };
-const PALETTE = ["#d027b6", "#99ce27", "#f1646b", "#ffd83a", "#2f6bff", "#7fd6c4", "#e0701c", "#f4f1ed"];
-const DISPLAY = '"Archivo Expanded", "Arial Black", sans-serif';
-const TEXT = '"DM Sans", system-ui, sans-serif';
-const R = 18; // how far away the work hangs
-const BIG = 1.18; // how much each cluster is enlarged to suit that distance
-const K = 120; // canvas pixels per world unit, for words drawn into textures
-const WIDE = 7; // the width a cluster may take, before it is enlarged
-const TAU = Math.PI * 2;
-const UP = 1.3; // how far the eye can look up or down, in radians
-
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const ease = (cur: number, to: number, rate: number, dt: number) => cur + (to - cur) * (1 - Math.exp(-rate * dt));
-const step = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const clean = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
-const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)); // an angle, as the short way round
-// The same "random" room on every visit.
-let seed = 20261231;
-const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const pick = <T,>(list: T[]) => list[Math.floor(rnd() * list.length)];
-
-type Seen = { value: number };
-type Mover = (t: number) => void;
-interface Stop {
-  id: string;
-  label: string;
-  group: THREE.Group;
-  seen: Seen;
-  clip?: { src: string; mat: THREE.ShaderMaterial; el?: HTMLVideoElement };
-}
-
-// ---- light: one cone along the gaze, and the flood of light on first opening
-const gaze = { value: new THREE.Vector3(0, 0, -1) };
-const open = { value: 0 };
-const flash = { value: 0 };
-const cone = { value: new THREE.Vector2(Math.cos(0.21), Math.cos(0.56)) }; // inner, outer
-const NEVER: Seen = { value: 0 };
-const VERT = `varying vec2 vUv; varying vec3 vW; varying vec3 vN;
-void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-const SPOT = `uniform vec3 uGaze; uniform vec2 uCone; uniform float uOpen; uniform float uFlash; varying vec3 vW;
-float spot() { float s = smoothstep(uCone.y, uCone.x, dot(normalize(vW - cameraPosition), uGaze)) * uOpen; return s * s; }`;
-const shared = () => ({ uGaze: gaze, uCone: cone, uOpen: open, uFlash: flash });
-const END = "\n  #include <colorspace_fragment>\n}";
-
-/** A picture or words: dark until looked at, then faintly remembered. */
-function lit(map: THREE.Texture, seen: Seen, clear = false) {
-  return new THREE.ShaderMaterial({
-    uniforms: { map: { value: map }, uSeen: seen, ...shared() },
-    vertexShader: VERT,
-    fragmentShader: `uniform sampler2D map; uniform float uSeen; varying vec2 vUv;
-${SPOT}
-void main() {
-  vec4 t = texture2D(map, vUv);
-  gl_FragColor = vec4(t.rgb * (0.012 + uSeen * 0.07 + spot() + uFlash), t.a);${END}`,
-    transparent: clear,
-    depthWrite: !clear,
-    side: THREE.DoubleSide,
-  });
-}
-/** A plain coloured shape with a little shading. */
-function solid(color: string, gain = 1) {
-  return new THREE.ShaderMaterial({
-    uniforms: { uTint: { value: new THREE.Color(color) }, uGain: { value: gain }, ...shared() },
-    vertexShader: VERT,
-    fragmentShader: `uniform vec3 uTint; uniform float uGain; varying vec3 vN;
-${SPOT}
-void main() {
-  vec3 n = normalize(vN);
-  float shade = 0.5 + 0.5 * dot(n, normalize(vec3(0.35, 0.8, 0.45)));
-  float rim = pow(1.0 - abs(dot(n, normalize(cameraPosition - vW))), 2.0);
-  gl_FragColor = vec4(uTint * (0.35 + 0.75 * shade + 0.5 * rim) * (0.012 + spot() + uFlash * 0.9) * uGain, 1.0);${END}`,
-    side: THREE.DoubleSide,
-  });
-}
-/** Light only: a soft texture added to whatever is behind it. */
-function glow(map: THREE.Texture, color: string, strength: number, seen: Seen = NEVER) {
-  return new THREE.ShaderMaterial({
-    uniforms: { map: { value: map }, uTint: { value: new THREE.Color(color) }, uGain: { value: strength }, uSeen: seen, ...shared() },
-    vertexShader: VERT,
-    fragmentShader: `uniform sampler2D map; uniform vec3 uTint; uniform float uGain; uniform float uSeen; varying vec2 vUv;
-${SPOT}
-void main() {
-  float a = texture2D(map, vUv).a;
-  gl_FragColor = vec4(uTint * a * uGain * (0.01 + uSeen * 0.06 + spot() + uFlash * 0.8), 1.0);${END}`,
-    transparent: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-}
-
-// ---- words and pictures
-function paint(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
-  const c = document.createElement("canvas");
-  c.width = Math.ceil(w * K);
-  c.height = Math.ceil(h * K);
-  draw(c.getContext("2d")!);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-interface Type { size: number; family?: string; weight?: number; color?: string; width?: number; lead?: number; track?: number }
-function words(str: string, seen: Seen, o: Type) {
-  const width = o.width ?? WIDE;
-  const px = o.size * K;
-  const font = `${o.weight ?? 400} ${px}px ${o.family ?? TEXT}`;
-  const set = (g: CanvasRenderingContext2D) => {
-    g.font = font;
-    if (o.track) g.letterSpacing = `${o.track * px}px`;
-  };
-  const probe = document.createElement("canvas").getContext("2d")!;
-  set(probe);
-  const lines: string[] = [];
-  let line = "";
-  for (const w of str.split(" ")) {
-    const next = line ? `${line} ${w}` : w;
-    if (line && probe.measureText(next).width > width * K) { lines.push(line); line = w; } else line = next;
-  }
-  lines.push(line);
-  const lead = o.size * (o.lead ?? 1.18);
-  const h = lead * lines.length + o.size * 0.25;
-  const tex = paint(width, h, (g) => {
-    set(g);
-    g.fillStyle = o.color ?? CREAM;
-    g.textAlign = "center";
-    lines.forEach((l, i) => g.fillText(l, (width * K) / 2, (o.size * 0.95 + i * lead) * K));
-  });
-  return { obj: new THREE.Mesh(new THREE.PlaneGeometry(width, h), lit(tex, seen, true)) as THREE.Object3D, h };
-}
-
-/** Words set round a circle, repeated until the circle is full. */
-function ring(str: string, size: number, color: string) {
-  const tex = paint(size, size, (g) => {
-    const S = size * K;
-    const r = S * 0.43;
-    g.font = `900 ${S * 0.052}px ${DISPLAY}`;
-    g.fillStyle = color;
-    g.textAlign = "center";
-    const unit = `${str.toUpperCase()}   ✺   `;
-    const w = g.measureText(unit).width;
-    const reps = Math.max(1, Math.floor((TAU * r) / w));
-    const fit = (TAU * r) / (reps * w);
-    g.translate(S / 2, S / 2);
-    let a = 0;
-    for (let n = 0; n < reps; n++) for (const ch of unit) {
-      const cw = g.measureText(ch).width * fit;
-      g.save();
-      g.rotate(a + cw / 2 / r);
-      g.fillText(ch, 0, -r);
-      g.restore();
-      a += cw / r;
-    }
-  });
-  return new THREE.Mesh(new THREE.PlaneGeometry(size, size), lit(tex, NEVER, true));
-}
-
-const loader = new THREE.TextureLoader();
-/** A picture that fits inside a box, whatever its shape. */
-function board(src: string, seen: Seen, maxW: number, maxH: number, aspect: number) {
-  const mat = lit(new THREE.Texture(), seen);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
-  const w = Math.min(maxW, maxH * aspect);
-  mesh.scale.set(w, w / aspect, 1);
-  loader.load(src, (t) => {
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    mat.uniforms.map.value = t;
-  });
-  return { obj: mesh as THREE.Object3D, h: w / aspect, mat };
-}
-
-/** Pictures side by side, sharing a height, each drifting a little on its own. */
-function row(pics: { src: string; aspect: number }[], seen: Seen, maxH: number, movers: Mover[]) {
-  const gap = 0.22;
-  const sum = pics.reduce((s, p) => s + p.aspect, 0);
-  const h = Math.min(maxH, (WIDE - gap * (pics.length - 1)) / sum);
-  const g = new THREE.Group();
-  let x = -(sum * h + gap * (pics.length - 1)) / 2;
-  pics.forEach((p, i) => {
-    const b = board(p.src, seen, p.aspect * h, h, p.aspect);
-    const z = 0.5 + (i % 2) * 0.3; // nearer than the lead picture
-    b.obj.position.set(x + (p.aspect * h) / 2, 0, z);
-    x += p.aspect * h + gap;
-    g.add(b.obj);
-    const phase = rnd() * TAU;
-    movers.push((t) => {
-      b.obj.position.y = Math.sin(t * 0.7 + phase) * 0.07;
-      b.obj.rotation.z = Math.sin(t * 0.5 + phase) * 0.018;
-    });
-  });
-  return { obj: g as THREE.Object3D, h };
-}
-
-/** Stacks parts top to bottom, centred on the eye line. */
-function stack(group: THREE.Group, parts: { obj: THREE.Object3D; h: number; gap?: number }[]) {
-  const total = parts.reduce((s, p, i) => s + p.h + (i ? p.gap ?? 0.3 : 0), 0);
-  let y = total / 2;
-  parts.forEach((p, i) => {
-    if (i) y -= p.gap ?? 0.3;
-    p.obj.position.y = y - p.h / 2;
-    y -= p.h;
-    group.add(p.obj);
-  });
-}
-
-/** A colour too dark to read on black is lifted towards white. */
-function readable(color: string) {
-  const c = new THREE.Color(color);
-  const hsl = { h: 0, s: 0, l: 0 };
-  c.getHSL(hsl);
-  return `#${c.setHSL(hsl.h, hsl.s, Math.max(hsl.l, 0.62)).getHexString()}`;
-}
-
-/** The outline of her twelve-pointed burst, as uneven as her original. */
-function burstPoints(scale = 1, n = 240) {
-  const reach = [1, 0.9, 1.04, 0.94, 1, 0.88, 1.05, 0.95, 1.02, 0.9, 1, 0.96];
-  const pts: THREE.Vector2[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU;
-    const ray = reach[Math.round((a / TAU) * 12) % 12];
-    const r = ((58 + 40 * ray * Math.pow(0.5 + 0.5 * Math.cos(a * 12), 0.85)) / 50) * scale;
-    pts.push(new THREE.Vector2(r * Math.cos(a), r * Math.sin(a)));
-  }
-  return pts;
-}
+import { amb, BLACK, CREAM, MAGENTA, MEDAL, PALETTE, DISPLAY, TEXT, R, BIG, K, WIDE, TAU, UP, clamp, ease, step, clean, turn, rnd, pick, gaze, open, flash, VERT, SPOT, shared, END, lit, solid, glow, paint, words, ring, board, row, stack, readable, burstPoints, type Seen, type Mover, type Stop } from "./kit.ts";
+import { buildCase } from "./artifacts.ts";
 
 // ---- the room, built from the page
 function buildRoom(buttons: HTMLButtonElement[]) {
   const room = new THREE.Group();
+  const ringG = new THREE.Group(); // the ring of stops, hidden while the visitor is inside a case
+  room.add(ringG);
   const movers: Mover[] = [];
   const N = buttons.length;
   const page = (q: string) => clean(document.querySelector(q)?.textContent);
@@ -289,7 +63,7 @@ function buildRoom(buttons: HTMLButtonElement[]) {
     group.position.set(Math.sin(a) * R, 0, -Math.cos(a) * R);
     group.rotation.y = -a;
     group.scale.setScalar(BIG);
-    room.add(group);
+    ringG.add(group);
     const stop: Stop = { id, label: clean(b.textContent), group, seen };
     const art = document.getElementById(id);
     let hot = MAGENTA;
@@ -505,7 +279,7 @@ void main() {
   }));
   room.add(dust);
   movers.push((t) => { dust.rotation.y = t * 0.012; });
-  return { room, stops, dust, movers };
+  return { room, ringG, stops, dust, movers };
 }
 
 // ---- her eye mark as a model: lacquered rays that turn, and a real eye set into
@@ -691,7 +465,7 @@ export function start(): boolean {
   const N = buttons.length;
   const STEP = TAU / N;
 
-  type Mode = "door" | "rush" | "room" | "panel";
+  type Mode = "door" | "rush" | "room" | "case" | "panel";
   let mode: Mode = "door";
   const setMode = (m: Mode) => { mode = m; el.dataset.lens = m; };
   let room: THREE.Group | null = null;
@@ -699,6 +473,17 @@ export function start(): boolean {
   let dust: THREE.Points | null = null;
   let movers: Mover[] = [];
   let focus: Stop | null = null;
+  let ringG: THREE.Group | null = null;
+  // What the eye is among: the ring of stops, or the artifacts of one case.
+  let cur: Stop[] = [];
+  let gapA = STEP; // the angle from one of them to the next
+  type Case = { stop: Stop; group: THREE.Group; stations: Stop[]; movers: Mover[] };
+  const cases = new Map<string, Case | null>();
+  let inCase: Case | null = null;
+  let ringYaw = 0, refresh = true, back: Mode = "room";
+  const caption = $(".lens-caption");
+  const count = $(".lens-count");
+  const openWord = openBtn.querySelector("small")!.textContent ?? "";
 
   // pointer, as -1..1 across the window
   let mx = 0, my = 0, mouse = false, over = false, drag: { x: number; y: number; far: number } | null = null;
@@ -772,6 +557,9 @@ export function start(): boolean {
     flash.value = 1.7;
     touched = false;
     since = 0;
+    cur = stops;
+    gapA = STEP;
+    refresh = true;
     setMode("room");
     black.style.opacity = "0";
     el!.classList.add("waking");
@@ -780,8 +568,9 @@ export function start(): boolean {
     $<HTMLButtonElement>(".lens-next").focus({ preventScroll: true });
   }
   function leave() {
+    if (mode === "case") return exitCase();
     if (mode !== "room") return;
-    for (const s of stops) s.clip?.el?.pause();
+    quiet();
     el!.classList.remove("waking");
     setMode("door");
     room!.visible = false;
@@ -795,19 +584,27 @@ export function start(): boolean {
   // ---- the room: turn, look, light
   const dir = new THREE.Vector3();
   const ray = (x: number, y: number) => dir.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
+  const index = (a: number) => { // which of them lies in this direction, if any
+    const i = Math.round(((a % TAU) + TAU) % TAU / gapA);
+    const k = i * gapA >= TAU - 0.01 ? 0 : i;
+    return k < cur.length && Math.abs(turn(a - k * gapA)) < gapA * 0.48 ? k : -1;
+  };
   const under = (v: THREE.Vector3) => {
-    const a = Math.atan2(v.x, -v.z);
-    const i = Math.round(a / STEP);
-    return Math.abs(turn(a - i * STEP)) < STEP * 0.48 && Math.abs(Math.asin(clamp(v.y, -1, 1))) < 0.36 ? stops[((i % N) + N) % N] : null;
+    const k = index(Math.atan2(v.x, -v.z));
+    return k >= 0 && Math.abs(Math.asin(clamp(v.y, -1, 1))) < (inCase ? 0.5 : 0.36) ? cur[k] : null;
   };
   const goTo = (i: number) => {
     touched = true;
     mouse = false;
-    const cur = Math.round(toYaw / STEP);
-    toYaw = Math.round(cur + turn((i - cur) * STEP) / STEP) * STEP;
+    toYaw += turn(i * gapA - toYaw);
     toPitch = 0;
   };
-  const nudge = (by: number) => goTo(Math.round(toYaw / STEP) + by);
+  const nudge = (by: number) => {
+    const n = cur.length;
+    let k = index(toYaw);
+    if (k < 0) k = by > 0 ? n - 1 : 0; // looking at the gap after the last one
+    goTo((((k + by) % n) + n) % n);
+  };
   const tilt = (by: number) => { touched = true; mouse = false; toPitch = clamp(toPitch + by, -UP, UP); };
 
   function tickRoom(dt: number, time: number) {
@@ -815,6 +612,7 @@ export function start(): boolean {
     // Eyes adjusting: the flood of light fades, and the gaze takes over.
     flash.value = since < 1.3 ? 1.7 : Math.max(0, flash.value - dt * (0.25 + flash.value * 0.9));
     if (since > 1.6) open.value = ease(open.value, 1, 1.4, dt);
+    amb.value = ease(amb.value, inCase ? 0.2 : 0, 3, dt);
     if (!touched) toYaw = Math.sin(since * 0.5) * 0.26 * Math.min(1, since / 3); // a first look around
     const aim = mouse && over && !drag;
     if (aim && Math.abs(mx) > 0.76 && Math.abs(my) < 0.7) toYaw += Math.sign(mx) * ((Math.abs(mx) - 0.76) / 0.24) * 0.85 * dt;
@@ -829,28 +627,44 @@ export function start(): boolean {
     if (aim) ray(mx, my); else camera.getWorldDirection(dir);
     gaze.value.lerp(dir, 1 - Math.exp(-dt * 9)).normalize();
     for (const m of movers) m(time);
+    if (inCase) for (const m of inCase.movers) m(time);
 
     const now = under(gaze.value);
-    for (const s of stops) {
+    for (const s of cur) {
       if (s === now && open.value > 0.5) s.seen.value = ease(s.seen.value, 1, 1.2, dt);
-      const lift = BIG * (s === now && s.id !== "top" ? 1.02 : 1);
+      const lift = (inCase ? 1 : BIG) * (s === now && s.id !== "top" ? 1.02 : 1);
       s.group.scale.setScalar(ease(s.group.scale.x, lift, 6, dt));
-      if (s.clip) { if (s === now) play(s); else s.clip.el?.pause(); }
+      if (s.clip) { if (s === now) play(s); else films.get(s.clip.src)?.el.pause(); }
     }
-    if (now !== focus) {
+    if (now !== focus || refresh) {
       focus = now;
-      buttons.forEach((b, i) => { if (stops[i] === now) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
-      const can = !!now && now.id !== "top";
-      openBtn.hidden = !can;
-      if (can) openBtn.querySelector("span")!.textContent = now!.label;
+      refresh = false;
+      if (inCase) { // among the artifacts: say what this one is, and offer the case as text
+        caption.textContent = now?.label ?? "";
+        count.textContent = now ? `${cur.indexOf(now) + 1} / ${cur.length}` : "";
+        openBtn.hidden = false;
+        openBtn.querySelector("small")!.textContent = "";
+        openBtn.querySelector("span")!.textContent = openBtn.dataset.read ?? "";
+      } else {
+        caption.textContent = count.textContent = "";
+        buttons.forEach((b, i) => { if (stops[i] === now) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+        const can = !!now && now.id !== "top";
+        openBtn.hidden = !can;
+        openBtn.querySelector("small")!.textContent = openWord;
+        if (can) openBtn.querySelector("span")!.textContent = now!.label;
+      }
     }
     canvas.style.cursor = drag ? "grabbing" : aim && now && now.id !== "top" ? "pointer" : "grab";
   }
 
   // Clips are fetched the first time the light finds them, and play only while lit.
+  // The ring and the case room show the same film, so there is one player for each.
+  const films = new Map<string, { el: HTMLVideoElement; tex: THREE.VideoTexture; live: boolean }>();
+  const quiet = () => films.forEach((f) => f.el.pause());
   function play(s: Stop) {
     const c = s.clip!;
-    if (!c.el) {
+    let f = films.get(c.src);
+    if (!f) {
       const v = document.createElement("video");
       v.muted = true;
       v.loop = true;
@@ -858,24 +672,79 @@ export function start(): boolean {
       v.src = c.src;
       const tex = new THREE.VideoTexture(v);
       tex.colorSpace = THREE.SRGBColorSpace;
-      v.addEventListener("playing", () => { c.mat.uniforms.map.value = tex; }, { once: true });
-      c.el = v;
+      const made: { el: HTMLVideoElement; tex: THREE.VideoTexture; live: boolean } = { el: v, tex, live: false };
+      f = made;
+      v.addEventListener("playing", () => { made.live = true; }, { once: true });
+      films.set(c.src, f);
     }
-    if (c.el.paused) void c.el.play().catch(() => {});
+    if (f.live && c.mat.uniforms.map.value !== f.tex) c.mat.uniforms.map.value = f.tex;
+    if (f.el.paused) void f.el.play().catch(() => {});
+  }
+
+  // ---- going into a case: a blink, and its artifacts are all around
+  function wink(swap: () => void) {
+    el!.classList.remove("waking");
+    el!.classList.add("blinking");
+    setTimeout(swap, 230);
+    setTimeout(() => el!.classList.remove("blinking"), 600);
+  }
+  function enterCase(stop: Stop) {
+    if (mode !== "room") return;
+    if (!cases.has(stop.id)) {
+      const built = buildCase(stop.id);
+      if (built) { built.group.visible = false; room!.add(built.group); }
+      cases.set(stop.id, built ? { stop, ...built } : null);
+    }
+    const c = cases.get(stop.id);
+    if (!c) return readCase(stop);
+    setMode("case"); // at once, so a second press does nothing
+    wink(() => {
+      quiet();
+      ringG!.visible = false;
+      c.group.visible = true;
+      inCase = c;
+      cur = c.stations;
+      gapA = c.group.userData.spread as number;
+      ringYaw = toYaw;
+      yaw = toYaw = pitch = toPitch = 0;
+      touched = true;
+      mouse = false;
+      refresh = true;
+      $<HTMLButtonElement>(".lens-next").focus({ preventScroll: true });
+    });
+  }
+  function exitCase() {
+    if (mode !== "case" || !inCase) return;
+    const c = inCase;
+    setMode("room");
+    wink(() => {
+      quiet();
+      c.group.visible = false;
+      ringG!.visible = true;
+      inCase = null;
+      cur = stops;
+      gapA = STEP;
+      yaw = toYaw = ringYaw;
+      pitch = toPitch = 0;
+      mouse = false;
+      refresh = true;
+    });
   }
 
   // ---- a stop, opened: the same case the page shows, laid over the room
-  function show(s: Stop | null) {
-    const src = s && s.id !== "top" ? document.getElementById(s.id) : null;
-    if (mode !== "room" || !src) return;
-    for (const x of stops) x.clip?.el?.pause();
+  const show = (s: Stop | null) => { if (s && s.id !== "top" && mode === "room") enterCase(s); };
+  function readCase(s: Stop) {
+    const src = document.getElementById(s.id);
+    if ((mode !== "room" && mode !== "case") || !src) return;
+    back = mode;
+    quiet();
     const copy = src.cloneNode(true) as HTMLElement;
     copy.removeAttribute("id");
     copy.querySelectorAll(".award[id]").forEach((n) => n.removeAttribute("id"));
     copy.querySelectorAll(".rise, .shot, .award, .job").forEach((n) => n.classList.add("in"));
     copy.querySelectorAll("video").forEach((v) => { v.controls = true; v.poster = v.dataset.poster ?? ""; });
     sheet.replaceChildren(copy);
-    panel.setAttribute("aria-label", s!.label);
+    panel.setAttribute("aria-label", s.label);
     panel.hidden = false;
     panel.scrollTop = 0;
     hud.inert = true;
@@ -887,7 +756,8 @@ export function start(): boolean {
     panel.hidden = true;
     sheet.replaceChildren();
     hud.inert = false;
-    setMode("room");
+    setMode(back);
+    last = performance.now();
     openBtn.focus({ preventScroll: true });
   }
 
@@ -898,7 +768,7 @@ export function start(): boolean {
   };
   el.addEventListener("pointermove", (e) => {
     over = e.target === canvas;
-    if (drag && mode === "room") {
+    if (drag && (mode === "room" || mode === "case")) {
       const k = (camera.fov * Math.PI) / 180 / el.clientHeight;
       toYaw -= (e.clientX - drag.x) * k;
       toPitch = clamp(toPitch + (e.clientY - drag.y) * k, -UP, UP);
@@ -908,13 +778,14 @@ export function start(): boolean {
       if (drag.far > 8) touched = true;
     }
     mouse = e.pointerType === "mouse";
-    if (mouse || mode !== "room") place(e);
-    if (mouse && mode === "room" && over) touched = true;
+    const looking = mode === "room" || mode === "case";
+    if (mouse || !looking) place(e);
+    if (mouse && looking && over) touched = true;
   });
   el.addEventListener("pointerleave", () => { over = false; });
   canvas.addEventListener("pointerdown", (e) => {
     place(e);
-    if (mode !== "room") return;
+    if (mode !== "room" && mode !== "case") return;
     drag = { x: e.clientX, y: e.clientY, far: 0 };
     canvas.setPointerCapture(e.pointerId);
   });
@@ -922,16 +793,17 @@ export function start(): boolean {
     if (!drag) return;
     const tap = drag.far <= 8;
     drag = null;
-    if (tap && mode === "room" && e.type === "pointerup") {
+    if (tap && (mode === "room" || mode === "case") && e.type === "pointerup") {
       place(e);
       camera.updateMatrixWorld();
-      show(under(ray(mx, my)));
+      const hit = under(ray(mx, my));
+      if (mode === "room") show(hit); else if (hit) goTo(cur.indexOf(hit)); // inside a case, a tap turns to that piece
     }
   };
   canvas.addEventListener("pointerup", lift);
   canvas.addEventListener("pointercancel", lift);
   el.addEventListener("wheel", (e) => {
-    if (mode !== "room") return;
+    if (mode !== "room" && mode !== "case") return;
     e.preventDefault();
     touched = true;
     if (e.shiftKey) toPitch = clamp(toPitch - e.deltaY * 0.0014, -UP, UP);
@@ -939,7 +811,7 @@ export function start(): boolean {
   }, { passive: false });
   addEventListener("keydown", (e) => {
     if (e.key === "Escape") { if (mode === "panel") hide(); else leave(); return; }
-    if (mode !== "room") return;
+    if (mode !== "room" && mode !== "case") return;
     if (e.key === "ArrowRight") nudge(1);
     else if (e.key === "ArrowLeft") nudge(-1);
     else if (e.key === "ArrowUp") tilt(0.45);
@@ -958,7 +830,7 @@ export function start(): boolean {
   $(".lens-up").addEventListener("click", () => tilt(0.6));
   $(".lens-down").addEventListener("click", () => tilt(-0.6));
   $(".lens-close").addEventListener("click", hide);
-  openBtn.addEventListener("click", () => show(focus));
+  openBtn.addEventListener("click", () => { if (mode === "case" && inCase) readCase(inCase.stop); else show(focus); });
   buttons.forEach((b, i) => b.addEventListener("click", () => goTo(i)));
 
   // ---- go
@@ -969,7 +841,7 @@ export function start(): boolean {
     last = now;
     time += dt;
     if (mode === "panel") return;
-    if (mode === "room") tickRoom(dt, time); else tickEye(dt, time);
+    if (mode === "room" || mode === "case") tickRoom(dt, time); else tickEye(dt, time);
     renderer.render(scene, camera);
   });
   el.classList.add("up");
@@ -980,7 +852,7 @@ export function start(): boolean {
     const built = buildRoom(buttons);
     built.room.visible = false;
     scene.add(built.room);
-    ({ room, stops, dust, movers } = built);
+    ({ room, ringG, stops, dust, movers } = built);
     size();
     enterBtn.disabled = false;
     el.classList.add("ready");

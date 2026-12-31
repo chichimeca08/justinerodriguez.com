@@ -18,7 +18,11 @@ export interface Award {
   todo?: L;
 }
 
+// The object a picture is shown on inside its case in the 3D scene.
+export type On = "billboard" | "mupi" | "frame" | "phone" | "laptop" | "tv" | "poster" | "cinema" | "strip" | "paper";
+
 export interface Picture {
+  on?: On;
   src: string;
   width: number;
   height: number;
@@ -38,7 +42,7 @@ export interface Project {
   credits: { name: string; role: L }[];
   image: Picture; // the lead picture
   gallery: Picture[]; // the rest of the case
-  clip?: { src: string; poster: string; label: L; aspect?: number }; // a short silent loop cut from her film
+  clip?: { src: string; poster: string; label: L; aspect?: number; on?: On }; // a short silent loop cut from her film
   video?: { url: string; label: L };
   todo?: L;
 }
@@ -121,13 +125,13 @@ export const content: Content = {
         es: "Se agotó un mes antes, y #MoverseEsLaMeta se volvió un fenómeno cultural.",
       },
       credits: [{ name: "Justine Rodríguez", role: same("Storyteller Sr.") }],
-      image: { src: "/img/work/moverse-1.webp", width: 1100, height: 1403, alt: { en: "Key visual: Moverse es la meta, over runners leaving the start line at night.", es: "Visual principal: Moverse es la meta, sobre corredores saliendo de la meta de noche." } },
+      image: { on: "mupi", src: "/img/work/moverse-1.webp", width: 1100, height: 1403, alt: { en: "Key visual: Moverse es la meta, over runners leaving the start line at night.", es: "Visual principal: Moverse es la meta, sobre corredores saliendo de la meta de noche." } },
       gallery: [
-        { src: "/img/work/moverse-2.webp", width: 1100, height: 1837, alt: { en: "Key visuals: race posters with runners in red, for 5K, 10K and 21K.", es: "Visuales clave: afiches de la carrera con corredores de rojo, para 5K, 10K y 21K." } },
-        { src: "/img/work/moverse-3.webp", width: 1100, height: 1948, alt: { en: "The kit: red race shirts for 5K, 10K and 21K.", es: "El kit: camisetas rojas de carrera para 5K, 10K y 21K." } },
-        { src: "/img/work/moverse-4.webp", width: 1100, height: 1948, alt: { en: "The kit: bag, lanyards and finisher medals.", es: "El kit: bolso, lanyards y medallas de finalista." } },
+        { on: "mupi", src: "/img/work/moverse-2.webp", width: 1100, height: 1837, alt: { en: "Key visuals: race posters with runners in red, for 5K, 10K and 21K.", es: "Visuales clave: afiches de la carrera con corredores de rojo, para 5K, 10K y 21K." } },
+        { on: "poster", src: "/img/work/moverse-3.webp", width: 1100, height: 1948, alt: { en: "The kit: red race shirts for 5K, 10K and 21K.", es: "El kit: camisetas rojas de carrera para 5K, 10K y 21K." } },
+        { on: "poster", src: "/img/work/moverse-4.webp", width: 1100, height: 1948, alt: { en: "The kit: bag, lanyards and finisher medals.", es: "El kit: bolso, lanyards y medallas de finalista." } },
       ],
-      clip: { src: "/clips/moverse.mp4", poster: "/clips/moverse.webp", label: { en: "A silent cut from the campaign film.", es: "Un corte sin sonido del video de campaña." } },
+      clip: { on: "billboard", src: "/clips/moverse.mp4", poster: "/clips/moverse.webp", label: { en: "A silent cut from the campaign film.", es: "Un corte sin sonido del video de campaña." } },
       todo: { en: "The idea, in her words, and the team credits.", es: "La idea, en sus palabras, y los créditos del equipo." },
     },
     {
@@ -148,7 +152,7 @@ export const content: Content = {
         { name: "Julio Rodríguez", role: same("Motion") },
       ],
       image: {
-        src: "/img/work/waiting-1.webp",
+        on: "frame", src: "/img/work/waiting-1.webp",
         width: 1600,
         height: 835,
         alt: {
@@ -157,9 +161,9 @@ export const content: Content = {
         },
       },
       gallery: [
-        { src: "/img/work/waiting-2.webp", width: 600, height: 600, alt: { en: "Two takes on the Mona Lisa: worn out from going in circles, and smiling with every document in one place.", es: "Dos versiones de la Mona Lisa: agotada de dar mil vueltas, y sonriendo con todo en un solo lugar." } },
-        { src: "/img/work/waiting-3.webp", width: 600, height: 600, alt: { en: "Two takes on a Van Gogh self-portrait: waiting in rush-hour queues, and done in one go.", es: "Dos versiones de un autorretrato de Van Gogh: esperando en filas en hora pico, y resuelto de una vez." } },
-        { src: "/img/work/waiting-4.webp", width: 600, height: 600, alt: { en: "Two takes on a classical portrait: no time during work hours, and relieved by evening opening hours.", es: "Dos versiones de un retrato clásico: sin tiempo en horario de trabajo, y aliviada con los horarios nocturnos." } },
+        { on: "frame", src: "/img/work/waiting-2.webp", width: 600, height: 600, alt: { en: "Two takes on the Mona Lisa: worn out from going in circles, and smiling with every document in one place.", es: "Dos versiones de la Mona Lisa: agotada de dar mil vueltas, y sonriendo con todo en un solo lugar." } },
+        { on: "frame", src: "/img/work/waiting-3.webp", width: 600, height: 600, alt: { en: "Two takes on a Van Gogh self-portrait: waiting in rush-hour queues, and done in one go.", es: "Dos versiones de un autorretrato de Van Gogh: esperando en filas en hora pico, y resuelto de una vez." } },
+        { on: "frame", src: "/img/work/waiting-4.webp", width: 600, height: 600, alt: { en: "Two takes on a classical portrait: no time during work hours, and relieved by evening opening hours.", es: "Dos versiones de un retrato clásico: sin tiempo en horario de trabajo, y aliviada con los horarios nocturnos." } },
       ],
       video: { url: "https://vimeo.com/1188503531", label: { en: "Watch the case on Vimeo", es: "Ver el caso en Vimeo" } },
     },
@@ -187,7 +191,7 @@ export const content: Content = {
         { name: "Pedro Luis Arias", role: same("Motion graphics") },
       ],
       image: {
-        src: "/img/work/lll-1.webp",
+        on: "billboard", src: "/img/work/lll-1.webp",
         width: 1600,
         height: 900,
         alt: {
@@ -196,9 +200,9 @@ export const content: Content = {
         },
       },
       gallery: [
-        { src: "/img/work/lll-2.webp", width: 1600, height: 900, alt: { en: "Campaign board: The Dustin Takeover, a cartoon character with Down syndrome taking over the app's brand for a week.", es: "Lámina de campaña: The Dustin Takeover, un personaje con síndrome de Down que toma la marca de la app durante una semana." } },
-        { src: "/img/work/lll-3.webp", width: 1600, height: 900, alt: { en: "Campaign board: The Journey, lessons by level that adapt to the child's age.", es: "Lámina de campaña: The Journey, lecciones por nivel que se adaptan a la edad." } },
-        { src: "/img/work/lll-4.webp", width: 1600, height: 900, alt: { en: "Campaign board: 2-Player mode Flashcards, for parents and kids to practise together.", es: "Lámina de campaña: 2-Player mode Flashcards, para que padres e hijos practiquen juntos." } },
+        { on: "phone", src: "/img/work/lll-2.webp", width: 1600, height: 900, alt: { en: "Campaign board: The Dustin Takeover, a cartoon character with Down syndrome taking over the app's brand for a week.", es: "Lámina de campaña: The Dustin Takeover, un personaje con síndrome de Down que toma la marca de la app durante una semana." } },
+        { on: "laptop", src: "/img/work/lll-3.webp", width: 1600, height: 900, alt: { en: "Campaign board: The Journey, lessons by level that adapt to the child's age.", es: "Lámina de campaña: The Journey, lecciones por nivel que se adaptan a la edad." } },
+        { on: "phone", src: "/img/work/lll-4.webp", width: 1600, height: 900, alt: { en: "Campaign board: 2-Player mode Flashcards, for parents and kids to practise together.", es: "Lámina de campaña: 2-Player mode Flashcards, para que padres e hijos practiquen juntos." } },
       ],
       video: {
         url: "https://www.youtube.com/watch?v=AZT47spB1gc",
@@ -223,7 +227,7 @@ export const content: Content = {
         { name: "Leonardo Ariel", role: { en: "Art director", es: "Director de arte" } },
       ],
       image: {
-        src: "/img/work/factory-1.webp",
+        on: "poster", src: "/img/work/factory-1.webp",
         width: 1600,
         height: 900,
         alt: {
@@ -232,12 +236,12 @@ export const content: Content = {
         },
       },
       gallery: [
-        { src: "/img/work/factory-2.webp", width: 1200, height: 675, alt: { en: "A frame: a blushing cartoon face with curly hair on a coral background.", es: "Un cuadro: una cara de caricatura sonrojada, con pelo rizado, sobre fondo coral." } },
-        { src: "/img/work/factory-3.webp", width: 1200, height: 675, alt: { en: "A frame: a gumball machine labelled Hormona Machine.", es: "Un cuadro: una máquina de chicles con la etiqueta Hormona Machine." } },
-        { src: "/img/work/factory-4.webp", width: 1200, height: 675, alt: { en: "A frame: jars of green and pink liquid beside a robot arm on a conveyor belt.", es: "Un cuadro: frascos de líquido verde y rosa junto a un brazo robótico sobre una cinta." } },
-        { src: "/img/work/factory-5.webp", width: 1600, height: 745, alt: { en: "The audiovisual script with hand-drawn storyboard frames.", es: "El guion audiovisual con los cuadros del storyboard dibujados a mano." } },
+        { on: "strip", src: "/img/work/factory-2.webp", width: 1200, height: 675, alt: { en: "A frame: a blushing cartoon face with curly hair on a coral background.", es: "Un cuadro: una cara de caricatura sonrojada, con pelo rizado, sobre fondo coral." } },
+        { on: "strip", src: "/img/work/factory-3.webp", width: 1200, height: 675, alt: { en: "A frame: a gumball machine labelled Hormona Machine.", es: "Un cuadro: una máquina de chicles con la etiqueta Hormona Machine." } },
+        { on: "strip", src: "/img/work/factory-4.webp", width: 1200, height: 675, alt: { en: "A frame: jars of green and pink liquid beside a robot arm on a conveyor belt.", es: "Un cuadro: frascos de líquido verde y rosa junto a un brazo robótico sobre una cinta." } },
+        { on: "paper", src: "/img/work/factory-5.webp", width: 1600, height: 745, alt: { en: "The audiovisual script with hand-drawn storyboard frames.", es: "El guion audiovisual con los cuadros del storyboard dibujados a mano." } },
       ],
-      clip: { src: "/clips/factory.mp4", poster: "/clips/factory.webp", label: { en: "A silent cut from the film.", es: "Un corte sin sonido del video." } },
+      clip: { on: "tv", src: "/clips/factory.mp4", poster: "/clips/factory.webp", label: { en: "A silent cut from the film.", es: "Un corte sin sonido del video." } },
       todo: { en: "The full film, with sound.", es: "El video completo, con sonido." },
     },
 
@@ -254,13 +258,13 @@ export const content: Content = {
         { en: "“Whoever just stands there watching never gets crowned. Envy spreads. But if you know how to use it, it turns into fuel to change your story.” The line: Corónate. Acelera tu conquista con Spartan.", es: "«El que se queda viendo nunca corona. La envidia se extiende. Pero si sabes usarla, se convierte en gasolina pa' cambiar tu historia.» El cierre: Corónate. Acelera tu conquista con Spartan." },
       ],
       credits: [{ name: "Justine Rodríguez", role: { en: "Creative team of two", es: "Dupla creativa" } }],
-      image: { src: "/img/work/spartan-1.webp", width: 1280, height: 720, alt: { en: "A frame from the case film: the word Corónate in blue lettering under a crown, with the line Acelera tu conquista con Spartan.", es: "Un cuadro del video del caso: la palabra Corónate en letras azules bajo una corona, con la frase Acelera tu conquista con Spartan." } },
+      image: { on: "billboard", src: "/img/work/spartan-1.webp", width: 1280, height: 720, alt: { en: "A frame from the case film: the word Corónate in blue lettering under a crown, with the line Acelera tu conquista con Spartan.", es: "Un cuadro del video del caso: la palabra Corónate en letras azules bajo una corona, con la frase Acelera tu conquista con Spartan." } },
       gallery: [
-        { src: "/img/work/spartan-2.webp", width: 1280, height: 720, alt: { en: "A frame: El que se queda viendo, with cartoon eyes looking on.", es: "Un cuadro: El que se queda viendo, con ojos de caricatura mirando." } },
-        { src: "/img/work/spartan-3.webp", width: 1280, height: 720, alt: { en: "A frame: Pero si sabes usarla, se convierte en gasolina pa' cambiar tu historia, over a flame.", es: "Un cuadro: Pero si sabes usarla, se convierte en gasolina pa' cambiar tu historia, sobre una llama." } },
-        { src: "/img/work/spartan-4.webp", width: 1280, height: 720, alt: { en: "A frame: Necesita coraje para soltar el celular, above a phone.", es: "Un cuadro: Necesita coraje para soltar el celular, sobre un teléfono." } },
+        { on: "strip", src: "/img/work/spartan-2.webp", width: 1280, height: 720, alt: { en: "A frame: El que se queda viendo, with cartoon eyes looking on.", es: "Un cuadro: El que se queda viendo, con ojos de caricatura mirando." } },
+        { on: "strip", src: "/img/work/spartan-3.webp", width: 1280, height: 720, alt: { en: "A frame: Pero si sabes usarla, se convierte en gasolina pa' cambiar tu historia, over a flame.", es: "Un cuadro: Pero si sabes usarla, se convierte en gasolina pa' cambiar tu historia, sobre una llama." } },
+        { on: "strip", src: "/img/work/spartan-4.webp", width: 1280, height: 720, alt: { en: "A frame: Necesita coraje para soltar el celular, above a phone.", es: "Un cuadro: Necesita coraje para soltar el celular, sobre un teléfono." } },
       ],
-      clip: { src: "/clips/spartan.mp4", poster: "/clips/spartan.webp", label: { en: "A silent cut from the case film.", es: "Un corte sin sonido del video del caso." } },
+      clip: { on: "phone", src: "/clips/spartan.mp4", poster: "/clips/spartan.webp", label: { en: "A silent cut from the case film.", es: "Un corte sin sonido del video del caso." } },
       todo: { en: "The idea in her words, the result, and the team credits.", es: "La idea en sus palabras, el resultado y los créditos del equipo." },
     },
     {
@@ -274,11 +278,11 @@ export const content: Content = {
         { en: "The insight, from the deck (tr): a “line” joins the physical world to the digital one. The concept: Mercadexpo, the portal between both worlds. The claim: Linking Worlds, thru the line.", es: "El insight, según la presentación: una «línea» une el mundo físico con el mundo digital. El concepto: Mercadexpo, el portal entre ambos mundos. El claim: Linking Worlds, thru the line." },
       ],
       credits: [{ name: "Justine Rodríguez", role: { en: "Team entry", es: "Pieza de equipo" } }],
-      image: { src: "/img/work/five-1.webp", width: 1600, height: 900, alt: { en: "The claim on purple and orange: Linking Worlds, thru the line.", es: "El claim sobre morado y naranja: Linking Worlds, thru the line." } },
+      image: { on: "billboard", src: "/img/work/five-1.webp", width: 1600, height: 900, alt: { en: "The claim on purple and orange: Linking Worlds, thru the line.", es: "El claim sobre morado y naranja: Linking Worlds, thru the line." } },
       gallery: [
-        { src: "/img/work/five-2.webp", width: 1600, height: 900, alt: { en: "Three posters for the event on a concrete wall.", es: "Tres afiches del evento sobre una pared de concreto." } },
-        { src: "/img/work/five-3.webp", width: 1600, height: 900, alt: { en: "The event kit box, in purple with a striped band.", es: "La caja del kit del evento, en morado con una franja de colores." } },
-        { src: "/img/work/five-4.webp", width: 1600, height: 900, alt: { en: "The event mark on white: bands of colour above the words Congreso Virtual Linking Worlds, thru the line.", es: "La marca del evento sobre blanco: franjas de color sobre las palabras Congreso Virtual Linking Worlds, thru the line." } },
+        { on: "poster", src: "/img/work/five-2.webp", width: 1600, height: 900, alt: { en: "Three posters for the event on a concrete wall.", es: "Tres afiches del evento sobre una pared de concreto." } },
+        { on: "laptop", src: "/img/work/five-3.webp", width: 1600, height: 900, alt: { en: "The event kit box, in purple with a striped band.", es: "La caja del kit del evento, en morado con una franja de colores." } },
+        { on: "frame", src: "/img/work/five-4.webp", width: 1600, height: 900, alt: { en: "The event mark on white: bands of colour above the words Congreso Virtual Linking Worlds, thru the line.", es: "La marca del evento sobre blanco: franjas de color sobre las palabras Congreso Virtual Linking Worlds, thru the line." } },
       ],
       todo: { en: "Her role in the team, and the team credits.", es: "Su rol en el equipo y los créditos del equipo." },
     },
@@ -293,12 +297,12 @@ export const content: Content = {
         { en: "The mantra: Conecta con un dulce propósito (connect with a sweet purpose). The tagline: Dulce para nuestra gente.", es: "El mantra: Conecta con un dulce propósito. El lema: Dulce para nuestra gente." },
       ],
       credits: [{ name: "Justine Rodríguez", role: { en: "Co-author", es: "Coautora" } }],
-      image: { src: "/img/work/carretera-1.webp", width: 1600, height: 900, alt: { en: "A delivery van wrapped in the brand's pattern of green, orange and yellow tiles.", es: "Una furgoneta de reparto con el patrón de la marca en cuadros verdes, naranjas y amarillos." } },
+      image: { on: "billboard", src: "/img/work/carretera-1.webp", width: 1600, height: 900, alt: { en: "A delivery van wrapped in the brand's pattern of green, orange and yellow tiles.", es: "Una furgoneta de reparto con el patrón de la marca en cuadros verdes, naranjas y amarillos." } },
       gallery: [
-        { src: "/img/work/carretera-2.webp", width: 1600, height: 900, alt: { en: "The De Carretera logo on brown, with the line Dulce para nuestra gente.", es: "El logo De Carretera sobre marrón, con la frase Dulce para nuestra gente." } },
-        { src: "/img/work/carretera-3.webp", width: 1600, height: 900, alt: { en: "The brand pattern: tiles with line drawings of fruit, sweets and faces.", es: "El patrón de la marca: cuadros con dibujos de línea de frutas, dulces y rostros." } },
-        { src: "/img/work/carretera-4.webp", width: 1600, height: 900, alt: { en: "Packaging for dulce de leche: a box with the pattern and logo.", es: "Empaque de dulce de leche: una caja con el patrón y el logo." } },
-        { src: "/img/work/carretera-5.webp", width: 1600, height: 900, alt: { en: "A billboard: two hands sharing a sweet beside the logo.", es: "Una valla: dos manos compartiendo un dulce junto al logo." } },
+        { on: "frame", src: "/img/work/carretera-2.webp", width: 1600, height: 900, alt: { en: "The De Carretera logo on brown, with the line Dulce para nuestra gente.", es: "El logo De Carretera sobre marrón, con la frase Dulce para nuestra gente." } },
+        { on: "poster", src: "/img/work/carretera-3.webp", width: 1600, height: 900, alt: { en: "The brand pattern: tiles with line drawings of fruit, sweets and faces.", es: "El patrón de la marca: cuadros con dibujos de línea de frutas, dulces y rostros." } },
+        { on: "paper", src: "/img/work/carretera-4.webp", width: 1600, height: 900, alt: { en: "Packaging for dulce de leche: a box with the pattern and logo.", es: "Empaque de dulce de leche: una caja con el patrón y el logo." } },
+        { on: "poster", src: "/img/work/carretera-5.webp", width: 1600, height: 900, alt: { en: "A billboard: two hands sharing a sweet beside the logo.", es: "Una valla: dos manos compartiendo un dulce junto al logo." } },
       ],
       todo: { en: "Her part in the project, and the credits.", es: "Su parte en el proyecto y los créditos." },
     },
@@ -310,13 +314,13 @@ export const content: Content = {
       kind: { en: "Animated short film at ITLA, class of 2017–2019", es: "Cortometraje animado en ITLA, promoción 2017–2019" },
       summary: [],
       credits: [{ name: "Justine Rodríguez", role: { en: "Co-director, script and storyboard", es: "Codirectora, guion y storyboard" } }],
-      image: { src: "/img/work/r3000-1.webp", width: 1600, height: 900, alt: { en: "The film poster: a small round-headed robot holding a purple rose under green trees, with the title R-3000, The Robot Kid, and the credits.", es: "El afiche del corto: un pequeño robot de cabeza redonda con una rosa morada bajo árboles verdes, con el título R-3000, The Robot Kid, y los créditos." } },
+      image: { on: "frame", src: "/img/work/r3000-1.webp", width: 1600, height: 900, alt: { en: "The film poster: a small round-headed robot holding a purple rose under green trees, with the title R-3000, The Robot Kid, and the credits.", es: "El afiche del corto: un pequeño robot de cabeza redonda con una rosa morada bajo árboles verdes, con el título R-3000, The Robot Kid, y los créditos." } },
       gallery: [
-        { src: "/img/work/r3000-2.webp", width: 1280, height: 548, alt: { en: "A frame: the robot in profile, its two eyes glowing yellow.", es: "Un cuadro: el robot de perfil, con sus dos ojos encendidos en amarillo." } },
-        { src: "/img/work/r3000-3.webp", width: 1280, height: 548, alt: { en: "A frame: the robot at a workbench beside a glowing blue hologram of itself.", es: "Un cuadro: el robot en una mesa de trabajo junto a un holograma azul de sí mismo." } },
-        { src: "/img/work/r3000-5.webp", width: 1280, height: 548, alt: { en: "A frame: a plant on a windowsill behind dusty glass.", es: "Un cuadro: una planta en una ventana tras un vidrio polvoriento." } },
+        { on: "strip", src: "/img/work/r3000-2.webp", width: 1280, height: 548, alt: { en: "A frame: the robot in profile, its two eyes glowing yellow.", es: "Un cuadro: el robot de perfil, con sus dos ojos encendidos en amarillo." } },
+        { on: "strip", src: "/img/work/r3000-3.webp", width: 1280, height: 548, alt: { en: "A frame: the robot at a workbench beside a glowing blue hologram of itself.", es: "Un cuadro: el robot en una mesa de trabajo junto a un holograma azul de sí mismo." } },
+        { on: "strip", src: "/img/work/r3000-5.webp", width: 1280, height: 548, alt: { en: "A frame: a plant on a windowsill behind dusty glass.", es: "Un cuadro: una planta en una ventana tras un vidrio polvoriento." } },
       ],
-      clip: { src: "/clips/r3000.mp4", poster: "/clips/r3000.webp", aspect: 960 / 412, label: { en: "A silent cut from the film.", es: "Un corte sin sonido del corto." } },
+      clip: { on: "cinema", src: "/clips/r3000.mp4", poster: "/clips/r3000.webp", aspect: 960 / 412, label: { en: "A silent cut from the film.", es: "Un corte sin sonido del corto." } },
       todo: { en: "The story in her words, and the full film.", es: "La historia en sus palabras, y el corto completo." },
     },
   ],

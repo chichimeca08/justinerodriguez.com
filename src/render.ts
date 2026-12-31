@@ -26,7 +26,8 @@ const ui = {
   scroll: { en: "Scroll", es: "Baja" },
   top: { en: "Back to the top", es: "Volver arriba" },
   enter: { en: "See the world through my lens", es: "Mira el mundo a través de mi lente" },
-  back: { en: "Back to the eye", es: "Volver al ojo" },
+  back: { en: "Back", es: "Volver" },
+  read: { en: "Read as text", es: "Leer como texto" },
   plain: { en: "Text version", es: "Versión de texto" },
   lens: { en: "Through my lens", es: "A través de mi lente" },
   start: { en: "Start", es: "Inicio" },
@@ -111,7 +112,7 @@ export function renderBody(c: Content, lang: Lang): string {
   const no = (i: number) => String(i + 1).padStart(2, "0");
 
   const img = (p: Picture, cls = "") =>
-    `<img${cls ? ` class="${cls}"` : ""} src="${esc(p.src)}" width="${p.width}" height="${p.height}" loading="lazy" decoding="async" alt="${t(p.alt)}">`;
+    `<img${cls ? ` class="${cls}"` : ""}${p.on ? ` data-on="${p.on}"` : ""} src="${esc(p.src)}" width="${p.width}" height="${p.height}" loading="lazy" decoding="async" alt="${t(p.alt)}">`;
   const shape = (p: Picture) => (p.height > p.width * 1.15 ? "tall" : p.width > p.height * 1.15 ? "wide" : "square");
 
   // The home line, split so its last two words can carry the colour.
@@ -157,7 +158,7 @@ export function renderBody(c: Content, lang: Lang): string {
       ${p.todo ? todo(p.todo) : ""}
     </div>
     <div class="case-media${[p.image, ...p.gallery].some((g) => shape(g) === "tall") ? " boards" : ""}">
-      ${p.clip ? `<figure class="shot wide lead"><video controls muted loop playsinline preload="none" width="960" height="${Math.round(960 / (p.clip.aspect ?? 16 / 9))}" data-poster="${esc(p.clip.poster)}" src="${esc(p.clip.src)}"${p.clip.aspect ? ` data-aspect="${p.clip.aspect.toFixed(3)}"` : ""} aria-label="${t(p.clip.label)}"></video></figure>` : ""}
+      ${p.clip ? `<figure class="shot wide lead"><video controls muted loop playsinline preload="none"${p.clip.on ? ` data-on="${p.clip.on}"` : ""} width="960" height="${Math.round(960 / (p.clip.aspect ?? 16 / 9))}" data-poster="${esc(p.clip.poster)}" src="${esc(p.clip.src)}"${p.clip.aspect ? ` data-aspect="${p.clip.aspect.toFixed(3)}"` : ""} aria-label="${t(p.clip.label)}"></video></figure>` : ""}
       <figure class="shot ${shape(p.image)}${p.clip ? "" : " lead"}">${img(p.image)}</figure>
       ${p.gallery.map((g) => `<figure class="shot ${shape(g)}">${img(g)}</figure>`).join("\n      ")}
     </div>
@@ -277,9 +278,11 @@ ${c.jobs.map(job).join("\n")}
   </div>
   <div class="lens-hud">
     <p class="lens-hint">${t(ui.hint)}</p>
-    <button type="button" class="lens-open" hidden><small>${t(ui.open)}</small> <span></span> <i aria-hidden="true">→</i></button>
+    <p class="lens-caption" aria-live="polite"></p>
+    <button type="button" class="lens-open" data-read="${t(ui.read)}" hidden><small>${t(ui.open)}</small> <span></span> <i aria-hidden="true">→</i></button>
     <nav class="lens-turn" aria-label="${t(ui.around)}">
       <button type="button" class="lens-prev" aria-label="${t(ui.left)}">‹</button>
+      <span class="lens-count"></span>
       <ol class="lens-stops">
         <li><button type="button" data-stop="top">${t(ui.start)}</button></li>
         ${c.projects.map((p) => `<li><button type="button" data-stop="${esc(p.id)}" title="${esc(p.title)}">${esc(p.title)}</button></li>`).join("\n        ")}
